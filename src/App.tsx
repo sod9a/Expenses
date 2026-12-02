@@ -24,6 +24,7 @@ import { ProfileSettingsModal } from '@/components/modals/ProfileSettingsModal';
 import { MyKasihModal } from '@/components/modals/MyKasihModal';
 import type {
   BudgetItem,
+  CardKind,
   CreditCard,
   LoanItem,
   PageId,
@@ -50,6 +51,7 @@ export function App() {
 
   const [cardModalOpen, setCardModalOpen] = useState(false);
   const [editingCard, setEditingCard] = useState<CreditCard | null>(null);
+  const [cardModalKind, setCardModalKind] = useState<CardKind>('debit');
   const [payCardId, setPayCardId] = useState<string | null>(null);
 
   const [budgetModalOpen, setBudgetModalOpen] = useState(false);
@@ -73,6 +75,12 @@ export function App() {
     setPage(nextPage);
     if (nextWalletTab) setWalletTab(nextWalletTab);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  };
+
+  const handleOpenCardModal = (card?: CreditCard | null, defaultKind: CardKind = 'debit') => {
+    setEditingCard(card || null);
+    setCardModalKind(card ? (card.cardType === 'debit' ? 'debit' : 'credit') : defaultKind);
+    setCardModalOpen(true);
   };
 
   const handleOpenAddTx = (type: TxType = 'expense', pm: PaymentMethod = 'cash') => {
@@ -150,6 +158,8 @@ export function App() {
             onNavigate={handleNavigate}
             onInspectTx={setInspectTx}
             onDeleteTx={handleDeleteTx}
+            onOpenCardModal={handleOpenCardModal}
+            onOpenPayCardModal={setPayCardId}
           />
         )}
 
@@ -171,10 +181,7 @@ export function App() {
           <WalletPage
             activeTab={walletTab}
             onChangeTab={setWalletTab}
-            onOpenCardModal={(c) => {
-              setEditingCard(c || null);
-              setCardModalOpen(true);
-            }}
+            onOpenCardModal={handleOpenCardModal}
             onOpenPayCardModal={setPayCardId}
             onAddMyKasihTx={() => handleOpenAddTx('expense', 'mykasih')}
             onEditMyKasih={() => setMykasihOpen(true)}
@@ -227,6 +234,7 @@ export function App() {
       <CreditCardModal
         open={cardModalOpen}
         editingCard={editingCard}
+        initialKind={cardModalKind}
         onClose={() => setCardModalOpen(false)}
       />
       <PayCreditCardModal cardId={payCardId} onClose={() => setPayCardId(null)} />

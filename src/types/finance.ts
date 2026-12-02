@@ -1,6 +1,8 @@
 export type TxType = 'income' | 'expense';
 export type PaymentMethod = 'cash' | 'credit' | 'mykasih';
-export type CardColor = 'blue' | 'teal' | 'indigo' | 'crimson' | 'slate' | 'amber';
+export type CardKind = 'debit' | 'credit';
+export type DebitSubType = 'Bank' | 'Debit Card' | 'E-Wallet' | 'Cash';
+export type CardColor = 'gold' | 'obsidian' | 'blue' | 'teal' | 'indigo' | 'crimson' | 'slate' | 'amber';
 export type SavingsColor = 'emerald' | 'blue' | 'indigo' | 'amber' | 'rose' | 'slate';
 export type LoanColor = 'blue' | 'indigo' | 'emerald' | 'amber' | 'rose' | 'slate';
 export type PageId =
@@ -16,8 +18,11 @@ export type WalletTabId = 'cards' | 'savings' | 'loans';
 
 export interface CreditCard {
   id: string;
+  cardType?: CardKind; // 'credit' (default for legacy cards) | 'debit'
+  subType?: string;    // e.g. 'Bank', 'Debit Card', 'E-Wallet', 'Cash', 'Credit Card'
   name: string;
   last4?: string;
+  initialBalance?: number;
   limit?: number;
   dueDay?: number;
   color?: CardColor;

@@ -1,12 +1,12 @@
 import { useFinance } from '@/context/FinanceContext';
-import type { CreditCard, LoanItem, SavingsGoal, WalletTabId } from '@/types/finance';
+import type { CardKind, CreditCard, LoanItem, SavingsGoal, WalletTabId } from '@/types/finance';
 import { LOAN_COLORS, SAVINGS_COLORS, renderLoanIcon, renderSavingsIcon } from '@/utils/categories';
-import { formatCurrency, haptic } from '@/utils/format';
+import { formatCurrency, haptic, toMonthKey } from '@/utils/format';
 
 interface WalletPageProps {
   activeTab: WalletTabId;
   onChangeTab: (tab: WalletTabId) => void;
-  onOpenCardModal: (card?: CreditCard | null) => void;
+  onOpenCardModal: (card?: CreditCard | null, defaultKind?: CardKind) => void;
   onOpenPayCardModal: (cardId: string) => void;
   onAddMyKasihTx: () => void;
   onEditMyKasih: () => void;
@@ -33,6 +33,7 @@ export function WalletPage({
   onOpenLoanDetails
 }: WalletPageProps) {
   const {
+    debitCards,
     creditCards,
     tabung,
     loans,
@@ -41,6 +42,8 @@ export function WalletPage({
     getCardDueDay,
     getCardColor,
     getCardOutstanding,
+    getDebitCardMonthStats,
+    totalDebitBalance,
     totalCardDebt,
     totalCardLimit,
     totalSavings,
@@ -52,6 +55,8 @@ export function WalletPage({
     deleteLoan
   } = useFinance();
 
+  const now = new Date();
+  const curMonthKey = toMonthKey(now.getFullYear(), now.getMonth());
   const currency = settings.currency;
   const mykasihAllowance = Number(settings.mykasihAllowance ?? 50);
   const mykasihUsedPct = mykasihAllowance > 0 ? Math.min((mykasihSpentThisMonth / mykasihAllowance) * 100, 100) : 0;
@@ -75,7 +80,7 @@ export function WalletPage({
       <div className="wallet-tabs" role="tablist" aria-label="Wallet sections">
         {(
           [
-            { id: 'cards', label: 'Credit Cards' },
+            { id: 'cards', label: 'Cards & Banks' },
             { id: 'savings', label: 'Savings' },
             { id: 'loans', label: 'Loans' }
           ] as const
@@ -97,46 +102,46 @@ export function WalletPage({
         ))}
       </div>
 
-      {/* ── Credit Cards Panel ─────────────────────────────────────────── */}
+      {/* ── Cards & Banks Panel ─────────────────────────────────────────── */}
       {activeTab === 'cards' && (
         <div className="wallet-panel active" role="tabpanel">
+          {/* Bank & Debit Accounts Section */}
           <div className="wallet-summary-row">
             <div className="wallet-summary-left">
-              <span className="wallet-summary-label">Total Card Debt</span>
-              <strong className="wallet-summary-debt">{formatCurrency(totalCardDebt, currency)}</strong>
-              <span className="wallet-summary-sub">Total Limit: {formatCurrency(totalCardLimit, currency)}</span>
+              <span className="wallet-summary-label">Bank & Debit Funds</span>
+              <strong className="wallet-summary-savings">{formatCurrency(totalDebitBalance, currency)}</strong>
+              <span className="wallet-summary-sub">
+                {debitCards.length} {debitCards.length === 1 ? 'account' : 'accounts'} linked
+              </span>
             </div>
             <button
               type="button"
               className="wallet-add-pill"
               onClick={() => {
                 haptic();
-                onOpenCardModal(null);
+                onOpenCardModal(null, 'debit');
               }}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
                 <line x1="12" y1="5" x2="12" y2="19" />
                 <line x1="5" y1="12" x2="19" y2="12" />
               </svg>
-              <span>Add Card</span>
+              <span>Add Account</span>
             </button>
           </div>
 
-          <div className="wallet-cc-list">
-            {creditCards.length === 0 ? (
+          <div className="wallet-cc-list" style={{ marginBottom: '1.4rem' }}>
+            {debitCards.length === 0 ? (
               <div className="sw-empty-card">
-                <div className="sw-empty-title">No credit cards yet</div>
-                <div className="sw-empty-sub">Tap + Add Card above to register your first credit card.</div>
+                <div className="sw-empty-title">No bank or debit cards added yet</div>
+                <div className="sw-empty-sub">Tap + Add Account above to add Maybank, CIMB, debit cards, or e-wallets.</div>
               </div>
             ) : (
-              creditCards.map((card, idx) => {
-                const outstanding = getCardOutstanding(card.id);
-                const limit = getCardLimit(card);
-                const available = Math.max(0, limit - outstanding);
-                const pct = limit > 0 ? Math.min((outstanding / limit) * 100, 100) : 0;
-                const dueDay = getCardDueDay(card);
-                const last4 = card.last4 && /^\d{1,4}$/.test(String(card.last4)) ? String(card.last4).padStart(4, '0') : '0000';
+              debitCards.map((card, idx) => {
+                const stats = getDebitCardMonthStats(card.id, curMonthKey);
                 const color = getCardColor(card, idx);
+                const subLabel = card.subType || 'Bank';
+                const last4Text = card.last4 ? `•••• ${card.last4}` : subLabel;
 
                 return (
                   <article key={card.id} className="wallet-cc-card">
@@ -147,13 +152,132 @@ export function WalletPage({
                       aria-label={`Edit ${card.name}`}
                       onClick={() => {
                         haptic();
-                        onOpenCardModal(card);
+                        onOpenCardModal(card, 'debit');
                       }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           haptic();
-                          onOpenCardModal(card);
+                          onOpenCardModal(card, 'debit');
+                        }
+                      }}
+                    >
+                      <div className="wallet-cc-top">
+                        <div className="wallet-cc-brand">
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3" />
+                          </svg>
+                          <span className="wallet-cc-name">{card.name || 'Account'}</span>
+                        </div>
+                        <span className="wallet-cc-last4">{last4Text}</span>
+                      </div>
+
+                      <div className="wallet-cc-balances">
+                        <div className="wallet-cc-bal-col">
+                          <span className="wallet-cc-bal-label">Available Balance</span>
+                          <strong className="wallet-cc-bal-val">{formatCurrency(stats.balance, currency)}</strong>
+                        </div>
+                        <div className="wallet-cc-bal-col right">
+                          <span className="wallet-cc-bal-label">Spent This Month</span>
+                          <strong className="wallet-cc-avail-val">{formatCurrency(stats.spent, currency)}</strong>
+                        </div>
+                      </div>
+
+                      <div className="wallet-cc-meta">
+                        <span>Income this month: {formatCurrency(stats.income, currency)}</span>
+                        <span>{subLabel}</span>
+                      </div>
+                    </div>
+
+                    <div className="wallet-cc-footer">
+                      <button
+                        type="button"
+                        className="wallet-pay-btn"
+                        onClick={() => {
+                          haptic();
+                          onOpenCardModal(card, 'debit');
+                        }}
+                      >
+                        Edit Balance / Details
+                      </button>
+                      <button
+                        type="button"
+                        className="wallet-del-btn"
+                        aria-label={`Delete ${card.name}`}
+                        title="Delete account"
+                        onClick={() => {
+                          haptic();
+                          if (window.confirm(`Delete "${card.name}"? Past transactions linked to this account will stay in your history.`)) {
+                            void deleteCreditCard(card.id);
+                          }
+                        }}
+                      >
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+                        </svg>
+                      </button>
+                    </div>
+                  </article>
+                );
+              })
+            )}
+          </div>
+
+          {/* Credit Cards Section */}
+          <div className="wallet-summary-row">
+            <div className="wallet-summary-left">
+              <span className="wallet-summary-label">Total Credit Card Debt</span>
+              <strong className="wallet-summary-debt">{formatCurrency(totalCardDebt, currency)}</strong>
+              <span className="wallet-summary-sub">Total Limit: {formatCurrency(totalCardLimit, currency)}</span>
+            </div>
+            <button
+              type="button"
+              className="wallet-add-pill"
+              onClick={() => {
+                haptic();
+                onOpenCardModal(null, 'credit');
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              <span>Add Credit Card</span>
+            </button>
+          </div>
+
+          <div className="wallet-cc-list">
+            {creditCards.length === 0 ? (
+              <div className="sw-empty-card">
+                <div className="sw-empty-title">No credit cards yet</div>
+                <div className="sw-empty-sub">Tap + Add Credit Card above to register your first credit card.</div>
+              </div>
+            ) : (
+              creditCards.map((card, idx) => {
+                const outstanding = getCardOutstanding(card.id);
+                const limit = getCardLimit(card);
+                const available = Math.max(0, limit - outstanding);
+                const pct = limit > 0 ? Math.min((outstanding / limit) * 100, 100) : 0;
+                const dueDay = getCardDueDay(card);
+                const last4 = card.last4 && /^\d{1,4}$/.test(String(card.last4)) ? String(card.last4).padStart(4, '0') : '0000';
+                const color = getCardColor(card, debitCards.length + idx);
+
+                return (
+                  <article key={card.id} className="wallet-cc-card">
+                    <div
+                      className={`wallet-cc-face wallet-cc-theme-${color}`}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Edit ${card.name}`}
+                      onClick={() => {
+                        haptic();
+                        onOpenCardModal(card, 'credit');
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          haptic();
+                          onOpenCardModal(card, 'credit');
                         }
                       }}
                     >

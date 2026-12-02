@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useFinance } from '@/context/FinanceContext';
 import { ModalSheet } from '@/components/modals/ModalSheet';
 import type { PaymentMethod, Transaction, TxType } from '@/types/finance';
@@ -20,7 +20,14 @@ export function TransactionModal({
   initialPayMethod = 'cash',
   onClose
 }: TransactionModalProps) {
-  const { settings, creditCards, saveTransaction } = useFinance();
+  const {
+    settings,
+    debitCards,
+    creditCards,
+    activeHomeCardId,
+    isCreditTx,
+    saveTransaction
+  } = useFinance();
 
   const [txType, setTxType] = useState<TxType>(initialType);
   const [description, setDescription] = useState('');
@@ -28,34 +35,74 @@ export function TransactionModal({
   const [category, setCategory] = useState('General');
   const [date, setDate] = useState(todayISO());
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(initialPayMethod);
-  const [cardId, setCardId] = useState<string>('');
+  const [debitCardId, setDebitCardId] = useState<string>('');
+  const [creditCardId, setCreditCardId] = useState<string>('');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
-    if (!open) return;
-    setError('');
-    if (editingTx) {
-      setTxType(editingTx.type);
-      setDescription(editingTx.description || '');
-      setAmount(String(Number(editingTx.amount || 0).toFixed(2)));
-      setCategory(editingTx.category || 'General');
-      setDate(editingTx.date || todayISO());
-      setPaymentMethod(editingTx.paymentMethod || 'cash');
-      setCardId(editingTx.cardId || creditCards[0]?.id || '');
-      setNotes(editingTx.notes || '');
-    } else {
-      setTxType(initialType);
-      setDescription('');
-      setAmount('');
-      setCategory('General');
-      setDate(todayISO());
-      setPaymentMethod(initialPayMethod);
-      setCardId(creditCards[0]?.id || '');
-      setNotes('');
+    if (open && !wasOpenRef.current) {
+      setError('');
+      const activeIsCredit = Boolean(activeHomeCardId && creditCards.some((c) => c.id === activeHomeCardId));
+      const activeIsDebit = Boolean(activeHomeCardId && debitCards.some((d) => d.id === activeHomeCardId));
+
+      if (editingTx) {
+        setTxType(editingTx.type);
+        setDescription(editingTx.description || '');
+        setAmount(String(Number(editingTx.amount || 0).toFixed(2)));
+        setCategory(editingTx.category || 'General');
+        setDate(editingTx.date || todayISO());
+        if (editingTx.type === 'income') {
+          setPaymentMethod('cash');
+          setDebitCardId(editingTx.cardId || debitCards[0]?.id || '');
+          setCreditCardId(creditCards[0]?.id || '');
+        } else if (isCreditTx(editingTx)) {
+          setPaymentMethod('credit');
+          setCreditCardId(editingTx.cardId || creditCards[0]?.id || '');
+          setDebitCardId(debitCards[0]?.id || '');
+        } else if (editingTx.paymentMethod === 'mykasih') {
+          setPaymentMethod('mykasih');
+          setDebitCardId(debitCards[0]?.id || '');
+          setCreditCardId(creditCards[0]?.id || '');
+        } else {
+          setPaymentMethod('cash');
+          setDebitCardId(editingTx.cardId || '');
+          setCreditCardId(creditCards[0]?.id || '');
+        }
+        setNotes(editingTx.notes || '');
+      } else {
+        setTxType(initialType);
+        setDescription('');
+        setAmount('');
+        setCategory('General');
+        setDate(todayISO());
+
+        if (initialPayMethod === 'mykasih') {
+          setPaymentMethod('mykasih');
+        } else if (initialType === 'expense' && activeIsCredit) {
+          setPaymentMethod('credit');
+        } else {
+          setPaymentMethod(initialPayMethod);
+        }
+
+        setDebitCardId(activeIsDebit && activeHomeCardId ? activeHomeCardId : debitCards[0]?.id || '');
+        setCreditCardId(activeIsCredit && activeHomeCardId ? activeHomeCardId : creditCards[0]?.id || '');
+        setNotes('');
+      }
     }
-  }, [open, editingTx, initialType, initialPayMethod, creditCards]);
+    wasOpenRef.current = open;
+  }, [
+    open,
+    editingTx,
+    initialType,
+    initialPayMethod,
+    debitCards,
+    creditCards,
+    activeHomeCardId,
+    isCreditTx
+  ]);
 
   const baseCategories = TX_CATEGORIES_BY_TYPE[txType];
   const categories = baseCategories.includes(category) ? [...baseCategories] : [...baseCategories, category];
@@ -72,10 +119,19 @@ export function TransactionModal({
     e.preventDefault();
     setError('');
     const desc = description.trim();
-    const numAmt = parseFloat(amount);
+    const numAmt = parseFloat(amount.replace(/[^0-9.]/g, ''));
     if (!desc) return setError('Please enter a description.');
     if (!numAmt || numAmt <= 0) return setError('Please enter a valid amount.');
     if (!date) return setError('Please select a date.');
+
+    let resolvedCardId: string | null = null;
+    if (txType === 'income') {
+      resolvedCardId = debitCardId || null;
+    } else if (paymentMethod === 'credit') {
+      resolvedCardId = creditCardId || creditCards[0]?.id || null;
+    } else if (paymentMethod === 'cash') {
+      resolvedCardId = debitCardId || null;
+    }
 
     setSaving(true);
     try {
@@ -88,7 +144,7 @@ export function TransactionModal({
           date,
           notes: notes.trim(),
           paymentMethod: txType === 'expense' ? paymentMethod : 'cash',
-          cardId: txType === 'expense' && paymentMethod === 'credit' ? cardId || creditCards[0]?.id || null : null
+          cardId: resolvedCardId
         },
         editingTx?.id
       );
@@ -193,6 +249,51 @@ export function TransactionModal({
           <input type="date" id="tx-date" value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
 
+        {txType === 'income' && debitCards.length > 0 && (
+          <div className="input-group" style={{ marginBottom: 0 }}>
+            <label id="tx-income-acct-label">Deposit To Account</label>
+            <div className="tx-cc-grid" role="radiogroup" aria-labelledby="tx-income-acct-label">
+              {debitCards.map((acct) => {
+                const isActive = debitCardId === acct.id;
+                return (
+                  <button
+                    key={acct.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isActive}
+                    className={`tx-cc-tile${isActive ? ' active' : ''}`}
+                    onClick={() => {
+                      haptic();
+                      setDebitCardId(acct.id);
+                    }}
+                  >
+                    <span className="tx-cc-tile-icon" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M4 10v7h3v-7H4zm6 0v7h3v-7h-3zM2 22h19v-3H2v3zm14-12v7h3v-7h-3zm-4.5-9L2 6v2h19V6l-9.5-5z" />
+                      </svg>
+                    </span>
+                    <span className="tx-cc-tile-name">{acct.name}</span>
+                    <svg
+                      className="tx-cc-check"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {txType === 'expense' && (
           <div className="input-group" style={{ marginBottom: 0 }}>
             <label id="tx-pm-label">Payment Method</label>
@@ -201,7 +302,7 @@ export function TransactionModal({
                 [
                   {
                     id: 'cash',
-                    label: 'Cash / Debit',
+                    label: 'Bank / Debit',
                     icon: 'M19 14V6c0-1.1-.9-2-2-2H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zm-9-1c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm13-6v11c0 1.1-.9 2-2 2H4v-2h17V7h2z'
                   },
                   {
@@ -240,17 +341,62 @@ export function TransactionModal({
           </div>
         )}
 
+        {txType === 'expense' && paymentMethod === 'cash' && debitCards.length > 0 && (
+          <div className="input-group" style={{ marginBottom: 0 }}>
+            <label id="tx-debit-label">Pay From Account</label>
+            <div className="tx-cc-grid" role="radiogroup" aria-labelledby="tx-debit-label">
+              {debitCards.map((acct) => {
+                const isActive = debitCardId === acct.id;
+                return (
+                  <button
+                    key={acct.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isActive}
+                    className={`tx-cc-tile${isActive ? ' active' : ''}`}
+                    onClick={() => {
+                      haptic();
+                      setDebitCardId(acct.id);
+                    }}
+                  >
+                    <span className="tx-cc-tile-icon" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M4 10v7h3v-7H4zm6 0v7h3v-7h-3zM2 22h19v-3H2v3zm14-12v7h3v-7h-3zm-4.5-9L2 6v2h19V6l-9.5-5z" />
+                      </svg>
+                    </span>
+                    <span className="tx-cc-tile-name">{acct.name}</span>
+                    <svg
+                      className="tx-cc-check"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {txType === 'expense' && paymentMethod === 'credit' && (
           <div className="input-group" id="tx-cc-select-group" style={{ marginBottom: 0 }}>
             <label id="tx-cc-label">Select Credit Card</label>
             {creditCards.length === 0 ? (
               <div style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', padding: '0.4rem 0' }}>
-                No cards registered yet. Add one in Wallet.
+                No credit cards registered yet. Add one on Home or Wallet.
               </div>
             ) : (
               <div className="tx-cc-grid" role="radiogroup" aria-labelledby="tx-cc-label">
                 {creditCards.map((card) => {
-                  const isActive = (cardId || creditCards[0]?.id) === card.id;
+                  const isActive = (creditCardId || creditCards[0]?.id) === card.id;
                   return (
                     <button
                       key={card.id}
@@ -260,7 +406,7 @@ export function TransactionModal({
                       className={`tx-cc-tile${isActive ? ' active' : ''}`}
                       onClick={() => {
                         haptic();
-                        setCardId(card.id);
+                        setCreditCardId(card.id);
                       }}
                     >
                       <span className="tx-cc-tile-icon" aria-hidden="true">
@@ -269,7 +415,18 @@ export function TransactionModal({
                         </svg>
                       </span>
                       <span className="tx-cc-tile-name">{card.name}</span>
-                      <svg className="tx-cc-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <svg
+                        className="tx-cc-check"
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
                         <polyline points="20 6 9 17 4 12" />
                       </svg>
                     </button>

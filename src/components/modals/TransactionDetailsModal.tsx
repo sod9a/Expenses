@@ -11,16 +11,23 @@ interface TransactionDetailsModalProps {
 }
 
 export function TransactionDetailsModal({ tx, onClose, onEdit, onDelete }: TransactionDetailsModalProps) {
-  const { settings, getCardNameById } = useFinance();
+  const { settings, isCreditTx, getCardById, getCardNameById } = useFinance();
   if (!tx) return null;
 
   const isExpense = tx.type === 'expense';
-  const payLabel =
-    tx.paymentMethod === 'credit' || tx.cardId
-      ? `Credit Card (${getCardNameById(tx.cardId)})`
-      : tx.paymentMethod === 'mykasih'
-        ? 'MyKasih'
-        : 'Cash / Debit';
+  const linkedCard = getCardById(tx.cardId);
+
+  let payLabel = 'Cash / Bank';
+  if (tx.paymentMethod === 'mykasih') {
+    payLabel = 'MyKasih';
+  } else if (isCreditTx(tx)) {
+    payLabel = `Credit Card (${getCardNameById(tx.cardId)})`;
+  } else if (linkedCard) {
+    const sub = linkedCard.subType || (linkedCard.cardType === 'debit' ? 'Bank' : 'Card');
+    payLabel = `${linkedCard.name} (${sub})`;
+  }
+
+  const displayNotes = (tx.notes || '').replace(/\s*\[src:[^\]]+\]/g, '').trim();
 
   return (
     <ModalSheet open={Boolean(tx)} title="Transaction Details" onClose={onClose} small>
@@ -48,16 +55,16 @@ export function TransactionDetailsModal({ tx, onClose, onEdit, onDelete }: Trans
           <span style={{ color: 'var(--ink-secondary)' }}>Date</span>
           <strong>{formatDisplayDate(tx.date)}</strong>
         </div>
-        {isExpense && (
+        {(isExpense || linkedCard) && (
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: 'var(--ink-secondary)' }}>Payment</span>
+            <span style={{ color: 'var(--ink-secondary)' }}>{isExpense ? 'Payment' : 'Account'}</span>
             <strong>{payLabel}</strong>
           </div>
         )}
-        {tx.notes && (
+        {displayNotes && (
           <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '0.55rem', marginTop: '0.2rem' }}>
             <div style={{ color: 'var(--ink-secondary)', fontSize: '0.78rem', marginBottom: '0.2rem' }}>Notes</div>
-            <div>{tx.notes}</div>
+            <div>{displayNotes}</div>
           </div>
         )}
       </div>

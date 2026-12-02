@@ -15,8 +15,8 @@ export function TransactionRow({ tx, currency, cardName, onInspect, onDelete }: 
   const meta = getCategoryMeta(tx.category || 'Other', tx.type);
   const title = tx.description || tx.category || 'Transaction';
   const sign = isExpense ? '-' : '+';
-  const isCC = (tx.paymentMethod === 'credit' || Boolean(tx.cardId)) && tx.category !== 'Credit Card Payment';
   const isMyKasih = tx.paymentMethod === 'mykasih';
+  const showCardBadge = Boolean(cardName) && tx.category !== 'Credit Card Payment' && !isMyKasih;
 
   return (
     <div
@@ -41,10 +41,10 @@ export function TransactionRow({ tx, currency, cardName, onInspect, onDelete }: 
       <div className="sw-tx-body">
         <div className="sw-tx-title">{title}</div>
         <div className="sw-tx-sub">
-          {tx.category || 'Other'} • {formatDisplayDate(tx.date)}
+          {tx.category || 'Other'} · {formatDisplayDate(tx.date)}
         </div>
-        {isCC && cardName && <div className="sw-tx-badge">{cardName}</div>}
-        {!isCC && isMyKasih && <div className="sw-tx-badge">MyKasih</div>}
+        {showCardBadge && <div className="sw-tx-badge">{cardName}</div>}
+        {!showCardBadge && isMyKasih && <div className="sw-tx-badge">MyKasih</div>}
       </div>
       <div className="sw-tx-right">
         <span className={`sw-tx-amount ${tx.type}`}>

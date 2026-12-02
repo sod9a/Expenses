@@ -15,13 +15,27 @@ export const BUDGET_CATEGORIES = [
 ] as const;
 
 export const WALLET_CARD_COLORS: readonly { key: CardColor; label: string; gradient: string }[] = [
+  { key: 'gold', label: 'Obsidian Gold', gradient: 'radial-gradient(circle at 88% 88%, #6e4b08 0%, #16181d 68%)' },
+  { key: 'obsidian', label: 'Matte Black', gradient: 'linear-gradient(135deg,#1e2430,#11141b)' },
   { key: 'blue', label: 'Royal Blue', gradient: 'linear-gradient(135deg,#273d86,#1d3270)' },
-  { key: 'teal', label: 'Emerald Teal', gradient: 'linear-gradient(135deg,#1b7e72,#136158)' },
+  { key: 'teal', label: 'Emerald Teal', gradient: 'linear-gradient(135deg,#0e6359,#0a4c44)' },
   { key: 'indigo', label: 'Deep Indigo', gradient: 'linear-gradient(135deg,#3730a3,#312e81)' },
   { key: 'crimson', label: 'Burgundy', gradient: 'linear-gradient(135deg,#9f1239,#881337)' },
   { key: 'slate', label: 'Charcoal Slate', gradient: 'linear-gradient(135deg,#334155,#1e293b)' },
-  { key: 'amber', label: 'Warm Amber', gradient: 'linear-gradient(135deg,#b45309,#92400e)' }
+  { key: 'amber', label: 'Warm Bronze', gradient: 'linear-gradient(135deg,#7c3f06,#5c2d04)' }
 ];
+
+export function inferBankCardColor(name: string, kind: 'debit' | 'credit'): CardColor | null {
+  const n = name.trim().toLowerCase();
+  if (!n) return null;
+  if (n.includes('maybank') || n.includes('mae')) return 'gold';
+  if (n.includes('cimb') || n.includes('bank islam') && n.includes('red') || n.includes('hsbc') || n.includes('public bank') || n.includes('pbe')) return 'crimson';
+  if (n.includes('rhb') || n.includes('touch') || n.includes('tng') || n.includes('hlb') || n.includes('hong leong') || n.includes('allianz')) return 'blue';
+  if (n.includes('islam') || n.includes('bsn') || n.includes('agro') || n.includes('tabung haji') || n.includes('wise')) return 'teal';
+  if (n.includes('gx') || n.includes('gxbank') || n.includes('boost') || n.includes('ryt')) return 'indigo';
+  if (n.includes('amBank'.toLowerCase()) || n.includes('muamalat')) return 'amber';
+  return kind === 'debit' ? 'obsidian' : 'blue';
+}
 
 export const SAVINGS_COLORS: readonly { key: SavingsColor; label: string; color: string; bg: string }[] = [
   { key: 'emerald', label: 'Emerald', color: '#10b981', bg: 'rgba(16, 185, 129, 0.16)' },

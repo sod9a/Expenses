@@ -18,6 +18,7 @@ import { useToast } from '@/context/ToastContext';
 import type {
   BudgetItem,
   CardColor,
+  CardKind,
   ChecklistItem,
   CreditCard,
   LoanColor,
@@ -48,7 +49,24 @@ const DEFAULT_SETTINGS: UserSettings = {
   mykasihLastTopupMonth: ''
 };
 
-const CARD_COLOR_CYCLE: readonly CardColor[] = ['blue', 'teal', 'indigo', 'crimson', 'slate', 'amber'];
+const CARD_COLOR_CYCLE: readonly CardColor[] = ['gold', 'obsidian', 'blue', 'teal', 'indigo', 'crimson', 'slate', 'amber'];
+
+export interface DebitCardMonthStats {
+  balance: number;
+  income: number;
+  spent: number;
+}
+
+export interface WalletCardPayload {
+  cardType: CardKind;
+  subType: string;
+  name: string;
+  last4: string;
+  currentBalance?: number;
+  limit?: number;
+  dueDay?: number;
+  color: CardColor;
+}
 
 export interface FinanceContextValue {
   transactions: Transaction[];
@@ -59,12 +77,22 @@ export interface FinanceContextValue {
   settings: UserSettings;
   loading: boolean;
   syncError: string | null;
+  allCards: CreditCard[];
+  debitCards: CreditCard[];
   creditCards: CreditCard[];
+  activeHomeCardId: string | null;
+  setActiveHomeCardId: (id: string | null) => void;
+  isCreditTx: (t: Transaction) => boolean;
+  getCardById: (cardId?: string | null) => CreditCard | undefined;
   getCardLimit: (card: CreditCard) => number;
   getCardDueDay: (card: CreditCard) => number;
   getCardColor: (card: CreditCard, index: number) => CardColor;
   getCardNameById: (cardId?: string | null) => string;
   getCardOutstanding: (cardId: string) => number;
+  getCreditCardMonthSpent: (cardId: string, monthKey: string) => number;
+  getDebitCardBalance: (cardId: string) => number;
+  getDebitCardMonthStats: (cardId: string, monthKey: string) => DebitCardMonthStats;
+  totalDebitBalance: number;
   totalCardDebt: number;
   totalCardLimit: number;
   totalSavings: number;
@@ -91,12 +119,13 @@ export interface FinanceContextValue {
   addChecklistItem: (name: string, amount: number, month?: string) => Promise<void>;
   toggleChecklistItem: (item: ChecklistItem) => Promise<void>;
   deleteChecklistItem: (id: string) => Promise<void>;
+  saveWalletCard: (payload: WalletCardPayload, editingId?: string | null) => Promise<string>;
   saveCreditCard: (
     payload: { name: string; last4: string; limit: number; dueDay: number; color: CardColor },
     editingId?: string | null
   ) => Promise<void>;
   deleteCreditCard: (cardId: string) => Promise<void>;
-  recordCardPayment: (cardId: string, amount: number, date: string) => Promise<void>;
+  recordCardPayment: (cardId: string, amount: number, date: string, fromDebitCardId?: string | null) => Promise<void>;
   saveSavingsGoal: (
     payload: { name: string; target: number; saved: number; emoji: string; color: SavingsColor; deadline: string },
     editingId?: string | null
@@ -166,6 +195,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const settingsRef = useRef<UserSettings>(DEFAULT_SETTINGS);
   const [loadedFlags, setLoadedFlags] = useState({ tx: false, budgets: false, settings: false });
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [activeHomeCardId, setActiveHomeCardId] = useState<string | null>(null);
   const isResettingRef = useRef(false);
   const lastRolloverKeyRef = useRef('');
 
@@ -243,6 +273,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       setSettings(DEFAULT_SETTINGS);
       setLoadedFlags({ tx: false, budgets: false, settings: false });
       setSyncError(null);
+      setActiveHomeCardId(null);
       lastRolloverKeyRef.current = '';
       return;
     }
@@ -373,6 +404,34 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     };
   }, [user]);
 
+  const allCards = useMemo<CreditCard[]>(() => {
+    if (Array.isArray(settings.creditCards)) return settings.creditCards;
+    return DEFAULT_SETTINGS.creditCards || [];
+  }, [settings.creditCards]);
+
+  const debitCards = useMemo<CreditCard[]>(
+    () => allCards.filter((c) => c.cardType === 'debit'),
+    [allCards]
+  );
+
+  const creditCards = useMemo<CreditCard[]>(
+    () => allCards.filter((c) => c.cardType !== 'debit'),
+    [allCards]
+  );
+
+  const isCreditTx = useCallback(
+    (t: Transaction): boolean => {
+      if (t.type !== 'expense') return false;
+      if (t.category === 'Credit Card Payment') return false;
+      if (t.paymentMethod === 'mykasih') return false;
+      if (t.paymentMethod === 'credit') return true;
+      if (t.paymentMethod === 'cash') return false;
+      if (!t.cardId) return false;
+      return !debitCards.some((d) => d.id === t.cardId || d.name === t.cardId);
+    },
+    [debitCards]
+  );
+
   // Monthly carry-over, checklist reset & MyKasih monthly top-up
   useEffect(() => {
     if (!user || isResettingRef.current) return;
@@ -415,8 +474,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
             .filter(
               (t) =>
                 t.type === 'expense' &&
-                t.paymentMethod !== 'credit' &&
-                !t.cardId &&
+                !isCreditTx(t) &&
                 t.paymentMethod !== 'mykasih' &&
                 t.category !== 'Credit Card Payment'
             )
@@ -459,12 +517,15 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         isResettingRef.current = false;
       }
     })();
-  }, [user, loadedFlags, settings, transactions, checklist, persistSettings]);
+  }, [user, loadedFlags, settings, transactions, checklist, isCreditTx, persistSettings]);
 
-  const creditCards = useMemo<CreditCard[]>(() => {
-    if (Array.isArray(settings.creditCards)) return settings.creditCards;
-    return DEFAULT_SETTINGS.creditCards || [];
-  }, [settings.creditCards]);
+  const getCardById = useCallback(
+    (cardId?: string | null): CreditCard | undefined => {
+      if (!cardId) return undefined;
+      return allCards.find((c) => c.id === cardId || c.name === cardId);
+    },
+    [allCards]
+  );
 
   const getCardLimit = useCallback(
     (card: CreditCard): number => {
@@ -484,19 +545,20 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
 
   const getCardColor = useCallback((card: CreditCard, index: number): CardColor => {
     if (card.color && CARD_COLOR_CYCLE.includes(card.color)) return card.color;
-    return CARD_COLOR_CYCLE[index % CARD_COLOR_CYCLE.length];
+    if (card.cardType === 'debit') return index === 0 ? 'gold' : 'obsidian';
+    return CARD_COLOR_CYCLE[(index + 2) % CARD_COLOR_CYCLE.length];
   }, []);
 
   const getCardNameById = useCallback(
     (cardId?: string | null): string => {
-      if (!cardId) return creditCards[0]?.name || 'Primary Card';
-      const byId = creditCards.find((c) => c.id === cardId);
+      if (!cardId) return creditCards[0]?.name || debitCards[0]?.name || 'Primary Card';
+      const byId = allCards.find((c) => c.id === cardId);
       if (byId) return byId.name;
-      const byName = creditCards.find((c) => c.name === cardId);
+      const byName = allCards.find((c) => c.name === cardId);
       if (byName) return byName.name;
       return 'Primary Card';
     },
-    [creditCards]
+    [allCards, creditCards, debitCards]
   );
 
   const getCardOutstanding = useCallback(
@@ -513,7 +575,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       };
 
       const expenses = transactions
-        .filter((t) => t.type === 'expense' && t.category !== 'Credit Card Payment' && (t.paymentMethod === 'credit' || Boolean(t.cardId)) && matchesCard(t))
+        .filter((t) => isCreditTx(t) && matchesCard(t))
         .reduce((s, t) => s + (Number(t.amount) || 0), 0);
 
       const payments = transactions
@@ -522,19 +584,99 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
 
       return Math.max(0, expenses - payments);
     },
-    [creditCards, transactions, getCardNameById]
+    [creditCards, transactions, isCreditTx, getCardNameById]
+  );
+
+  const getCreditCardMonthSpent = useCallback(
+    (cardId: string, monthKey: string): number => {
+      const targetCard = creditCards.find((c) => c.id === cardId);
+      const targetName = targetCard?.name || null;
+      const isDefault = Boolean(creditCards[0] && creditCards[0].id === cardId);
+
+      return transactions
+        .filter((t) => {
+          if (!t.date?.startsWith(monthKey) || !isCreditTx(t)) return false;
+          if (t.cardId === cardId) return true;
+          if (targetName && (t.cardId === targetName || getCardNameById(t.cardId) === targetName)) return true;
+          if (!t.cardId && isDefault) return true;
+          return false;
+        })
+        .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    },
+    [creditCards, transactions, isCreditTx, getCardNameById]
+  );
+
+  const computeDebitNet = useCallback(
+    (card: CreditCard, txList: Transaction[]): { income: number; spent: number; net: number } => {
+      let income = 0;
+      let spent = 0;
+      const srcTag = `[src:${card.id}]`;
+
+      for (const t of txList) {
+        const amt = Number(t.amount) || 0;
+        if (t.type === 'income') {
+          if (t.cardId === card.id || t.cardId === card.name) {
+            income += amt;
+          }
+        } else if (t.type === 'expense') {
+          if (t.category === 'Credit Card Payment') {
+            if (t.notes && t.notes.includes(srcTag)) {
+              spent += amt;
+            }
+          } else if (!isCreditTx(t) && t.paymentMethod !== 'mykasih') {
+            if (t.cardId === card.id || t.cardId === card.name) {
+              spent += amt;
+            }
+          }
+        }
+      }
+      return { income, spent, net: income - spent };
+    },
+    [isCreditTx]
+  );
+
+  const getDebitCardBalance = useCallback(
+    (cardId: string): number => {
+      const card = debitCards.find((c) => c.id === cardId);
+      if (!card) return 0;
+      const base = Number(card.initialBalance) || 0;
+      return base + computeDebitNet(card, transactions).net;
+    },
+    [debitCards, transactions, computeDebitNet]
+  );
+
+  const getDebitCardMonthStats = useCallback(
+    (cardId: string, monthKey: string): DebitCardMonthStats => {
+      const card = debitCards.find((c) => c.id === cardId);
+      if (!card) return { balance: 0, income: 0, spent: 0 };
+      const base = Number(card.initialBalance) || 0;
+      const allNet = computeDebitNet(card, transactions).net;
+      const monthTxs = transactions.filter((t) => t.date?.startsWith(monthKey));
+      const monthStats = computeDebitNet(card, monthTxs);
+      return {
+        balance: base + allNet,
+        income: monthStats.income,
+        spent: monthStats.spent
+      };
+    },
+    [debitCards, transactions, computeDebitNet]
+  );
+
+  const totalDebitBalance = useMemo(
+    () => debitCards.reduce((sum, c) => sum + getDebitCardBalance(c.id), 0),
+    [debitCards, getDebitCardBalance]
   );
 
   const totalCardDebt = useMemo(() => {
     const perCardSum = creditCards.reduce((sum, c) => sum + getCardOutstanding(c.id), 0);
     const allCCExp = transactions
-      .filter((t) => t.type === 'expense' && t.category !== 'Credit Card Payment' && (t.paymentMethod === 'credit' || Boolean(t.cardId)))
+      .filter((t) => isCreditTx(t))
       .reduce((s, t) => s + (Number(t.amount) || 0), 0);
     const allCCPay = transactions
       .filter((t) => t.type === 'expense' && t.category === 'Credit Card Payment')
       .reduce((s, t) => s + (Number(t.amount) || 0), 0);
     return Math.max(perCardSum, Math.max(0, allCCExp - allCCPay));
-  }, [creditCards, getCardOutstanding, transactions]);
+  }, [creditCards, getCardOutstanding, transactions, isCreditTx]);
 
   const totalCardLimit = useMemo(
     () => creditCards.reduce((sum, c) => sum + getCardLimit(c), 0),
@@ -592,6 +734,13 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const saveTransaction: FinanceContextValue['saveTransaction'] = useCallback(
     async (payload, editingId) => {
       if (!user) return;
+      const resolvedPM: PaymentMethod = payload.type === 'expense' ? payload.paymentMethod : 'cash';
+      const resolvedCardId =
+        payload.type === 'income'
+          ? payload.cardId || null
+          : resolvedPM === 'credit' || resolvedPM === 'cash'
+            ? payload.cardId || null
+            : null;
       const data = {
         uid: user.uid,
         type: payload.type,
@@ -600,8 +749,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         category: payload.category,
         date: payload.date,
         notes: payload.notes,
-        paymentMethod: payload.type === 'expense' ? payload.paymentMethod : 'cash',
-        cardId: payload.type === 'expense' && payload.paymentMethod === 'credit' ? payload.cardId : null,
+        paymentMethod: resolvedPM,
+        cardId: resolvedCardId,
         updatedAt: serverTimestamp()
       };
       if (editingId) {
@@ -678,49 +827,172 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     [showToast]
   );
 
-  const saveCreditCard: FinanceContextValue['saveCreditCard'] = useCallback(
+  const saveWalletCard: FinanceContextValue['saveWalletCard'] = useCallback(
     async (payload, editingId) => {
-      if (!user) return;
-      const normalized = creditCards.map((c, idx) => ({
-        id: c.id,
-        name: c.name,
-        last4: c.last4 || '0000',
-        limit: getCardLimit(c),
-        dueDay: getCardDueDay(c),
-        color: getCardColor(c, idx)
-      }));
+      if (!user) throw new Error('Not signed in');
+      const list: CreditCard[] = allCards.map((c, idx) =>
+        c.cardType === 'debit'
+          ? {
+              id: c.id,
+              cardType: 'debit',
+              subType: c.subType || 'Bank',
+              name: c.name,
+              last4: c.last4 || '',
+              initialBalance: Number(c.initialBalance) || 0,
+              color: getCardColor(c, idx)
+            }
+          : {
+              id: c.id,
+              cardType: 'credit',
+              subType: 'Credit Card',
+              name: c.name,
+              last4: c.last4 || '0000',
+              limit: getCardLimit(c),
+              dueDay: getCardDueDay(c),
+              color: getCardColor(c, idx)
+            }
+      );
 
-      if (editingId) {
-        const idx = normalized.findIndex((c) => c.id === editingId);
-        if (idx !== -1) normalized[idx] = { id: editingId, ...payload };
+      let savedId = editingId || '';
+
+      if (payload.cardType === 'debit') {
+        const desiredBalance = Number(payload.currentBalance) || 0;
+        let anchoredInitial = desiredBalance;
+        if (editingId) {
+          const existingDebit = debitCards.find((d) => d.id === editingId);
+          if (existingDebit) {
+            const netTx = computeDebitNet(existingDebit, transactions).net;
+            anchoredInitial = desiredBalance - netTx;
+          }
+        }
+        const entry: CreditCard = {
+          id:
+            editingId ||
+            `debit_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`,
+          cardType: 'debit',
+          subType: payload.subType || 'Bank',
+          name: payload.name,
+          last4: payload.last4 || '',
+          initialBalance: anchoredInitial,
+          color: payload.color
+        };
+        savedId = entry.id;
+        if (editingId) {
+          const idx = list.findIndex((c) => c.id === editingId);
+          if (idx !== -1) list[idx] = entry;
+          else list.unshift(entry);
+        } else {
+          // Place debit/bank accounts ahead of credit cards so Bank cards appear first in deck
+          const firstCCIdx = list.findIndex((c) => c.cardType !== 'debit');
+          if (firstCCIdx === -1) list.push(entry);
+          else list.splice(firstCCIdx, 0, entry);
+        }
       } else {
-        const newId = `card_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
-        normalized.push({ id: newId, ...payload });
+        const entry: CreditCard = {
+          id:
+            editingId ||
+            `card_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`,
+          cardType: 'credit',
+          subType: 'Credit Card',
+          name: payload.name,
+          last4: payload.last4 || '0000',
+          limit: Number(payload.limit) || 0,
+          dueDay: Number(payload.dueDay) || 25,
+          color: payload.color
+        };
+        savedId = entry.id;
+        if (editingId) {
+          const idx = list.findIndex((c) => c.id === editingId);
+          if (idx !== -1) list[idx] = entry;
+          else list.push(entry);
+        } else {
+          list.push(entry);
+        }
       }
 
-      const poolLimit = normalized.reduce((s, c) => s + c.limit, 0);
+      const ccOnly = list.filter((c) => c.cardType !== 'debit');
+      const poolLimit = ccOnly.reduce((s, c) => s + (Number(c.limit) || 0), 0);
+      const nextDueDay =
+        payload.cardType === 'credit' && payload.dueDay
+          ? payload.dueDay
+          : settings.creditPoolDueDay || 25;
+
       await persistSettings(
-        { creditCards: normalized, creditPoolLimit: poolLimit, creditPoolDueDay: payload.dueDay },
-        editingId ? 'Credit card updated!' : 'Credit card added!'
+        {
+          creditCards: list,
+          creditPoolLimit: poolLimit > 0 ? poolLimit : settings.creditPoolLimit || 2000,
+          creditPoolDueDay: nextDueDay
+        },
+        editingId
+          ? payload.cardType === 'debit'
+            ? 'Account updated!'
+            : 'Credit card updated!'
+          : payload.cardType === 'debit'
+            ? 'Account added!'
+            : 'Credit card added!'
+      );
+      setActiveHomeCardId(savedId);
+      return savedId;
+    },
+    [
+      user,
+      allCards,
+      debitCards,
+      transactions,
+      computeDebitNet,
+      getCardLimit,
+      getCardDueDay,
+      getCardColor,
+      settings.creditPoolDueDay,
+      settings.creditPoolLimit,
+      persistSettings
+    ]
+  );
+
+  const saveCreditCard: FinanceContextValue['saveCreditCard'] = useCallback(
+    async (payload, editingId) => {
+      await saveWalletCard(
+        {
+          cardType: 'credit',
+          subType: 'Credit Card',
+          name: payload.name,
+          last4: payload.last4,
+          limit: payload.limit,
+          dueDay: payload.dueDay,
+          color: payload.color
+        },
+        editingId
       );
     },
-    [user, creditCards, getCardLimit, getCardDueDay, getCardColor, persistSettings]
+    [saveWalletCard]
   );
 
   const deleteCreditCard = useCallback(
     async (cardId: string) => {
       if (!user) return;
-      const updated = creditCards.filter((c) => c.id !== cardId);
-      const poolLimit = updated.reduce((s, c) => s + getCardLimit(c), 0);
-      await persistSettings({ creditCards: updated, creditPoolLimit: poolLimit }, 'Credit card deleted!');
+      const target = allCards.find((c) => c.id === cardId);
+      const updated = allCards.filter((c) => c.id !== cardId);
+      const ccOnly = updated.filter((c) => c.cardType !== 'debit');
+      const poolLimit = ccOnly.reduce((s, c) => s + getCardLimit(c), 0);
+      await persistSettings(
+        { creditCards: updated, creditPoolLimit: poolLimit },
+        target?.cardType === 'debit' ? 'Account deleted.' : 'Credit card deleted.'
+      );
+      if (activeHomeCardId === cardId) {
+        setActiveHomeCardId(updated[0]?.id || null);
+      }
     },
-    [user, creditCards, getCardLimit, persistSettings]
+    [user, allCards, activeHomeCardId, getCardLimit, persistSettings]
   );
 
   const recordCardPayment = useCallback(
-    async (cardId: string, amount: number, date: string) => {
+    async (cardId: string, amount: number, date: string, fromDebitCardId?: string | null) => {
       if (!user) return;
       const cardName = getCardNameById(cardId);
+      const fromCard = fromDebitCardId ? debitCards.find((d) => d.id === fromDebitCardId) : undefined;
+      const noteText = fromCard
+        ? `Paid from ${fromCard.name} [src:${fromCard.id}]`
+        : `Logged via card payment for ${cardName}.`;
       await addDoc(collection(db, 'transactions'), {
         uid: user.uid,
         type: 'expense',
@@ -728,7 +1000,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         category: 'Credit Card Payment',
         amount,
         date,
-        notes: `Logged via card payment for ${cardName}.`,
+        notes: noteText,
         paymentMethod: 'cash',
         cardId,
         createdAt: serverTimestamp(),
@@ -736,7 +1008,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       });
       showToast('Payment recorded successfully!', 'success');
     },
-    [user, getCardNameById, showToast]
+    [user, debitCards, getCardNameById, showToast]
   );
 
   const saveSavingsGoal: FinanceContextValue['saveSavingsGoal'] = useCallback(
@@ -913,12 +1185,22 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     settings,
     loading,
     syncError,
+    allCards,
+    debitCards,
     creditCards,
+    activeHomeCardId,
+    setActiveHomeCardId,
+    isCreditTx,
+    getCardById,
     getCardLimit,
     getCardDueDay,
     getCardColor,
     getCardNameById,
     getCardOutstanding,
+    getCreditCardMonthSpent,
+    getDebitCardBalance,
+    getDebitCardMonthStats,
+    totalDebitBalance,
     totalCardDebt,
     totalCardLimit,
     totalSavings,
@@ -932,6 +1214,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     addChecklistItem,
     toggleChecklistItem,
     deleteChecklistItem,
+    saveWalletCard,
     saveCreditCard,
     deleteCreditCard,
     recordCardPayment,
