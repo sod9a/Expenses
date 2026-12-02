@@ -1,7 +1,7 @@
 import { ModalSheet } from '@/components/modals/ModalSheet';
 import { useFinance } from '@/context/FinanceContext';
 import type { Transaction } from '@/types/finance';
-import { formatCurrency, formatDisplayDate, haptic } from '@/utils/format';
+import { formatCurrency, formatDisplayDate, getTransferToCardId, haptic, isTransferTx, stripInternalNoteTags } from '@/utils/format';
 
 interface TransactionDetailsModalProps {
   tx: Transaction | null;
@@ -14,8 +14,11 @@ export function TransactionDetailsModal({ tx, onClose, onEdit, onDelete }: Trans
   const { settings, isCreditTx, getCardById, getCardNameById } = useFinance();
   if (!tx) return null;
 
+  const isTransfer = isTransferTx(tx);
   const isExpense = tx.type === 'expense';
   const linkedCard = getCardById(tx.cardId);
+  const transferToId = isTransfer ? getTransferToCardId(tx.notes) : null;
+  const transferToCard = transferToId ? getCardById(transferToId) : undefined;
 
   let payLabel = 'Cash / Bank';
   if (tx.paymentMethod === 'mykasih') {
@@ -27,20 +30,20 @@ export function TransactionDetailsModal({ tx, onClose, onEdit, onDelete }: Trans
     payLabel = `${linkedCard.name} (${sub})`;
   }
 
-  const displayNotes = (tx.notes || '').replace(/\s*\[src:[^\]]+\]/g, '').trim();
+  const displayNotes = stripInternalNoteTags(tx.notes);
 
   return (
-    <ModalSheet open={Boolean(tx)} title="Transaction Details" onClose={onClose} small>
+    <ModalSheet open={Boolean(tx)} title={isTransfer ? 'Transfer Details' : 'Transaction Details'} onClose={onClose} small>
       <div style={{ textAlign: 'center', marginBottom: '0.5rem' }}>
         <div
           style={{
             fontFamily: 'Outfit, sans-serif',
             fontSize: '1.85rem',
             fontWeight: 800,
-            color: isExpense ? 'var(--expense)' : 'var(--income)'
+            color: isTransfer ? 'var(--ink-primary)' : isExpense ? 'var(--expense)' : 'var(--income)'
           }}
         >
-          {isExpense ? '-' : '+'}
+          {isTransfer ? '' : isExpense ? '-' : '+'}
           {formatCurrency(tx.amount, settings.currency)}
         </div>
         <div style={{ fontSize: '1rem', fontWeight: 700, marginTop: '0.25rem' }}>{tx.description}</div>
@@ -55,11 +58,24 @@ export function TransactionDetailsModal({ tx, onClose, onEdit, onDelete }: Trans
           <span style={{ color: 'var(--ink-secondary)' }}>Date</span>
           <strong>{formatDisplayDate(tx.date)}</strong>
         </div>
-        {(isExpense || linkedCard) && (
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: 'var(--ink-secondary)' }}>{isExpense ? 'Payment' : 'Account'}</span>
-            <strong>{payLabel}</strong>
-          </div>
+        {isTransfer ? (
+          <>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: 'var(--ink-secondary)' }}>From</span>
+              <strong>{linkedCard?.name || getCardNameById(tx.cardId)}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: 'var(--ink-secondary)' }}>To</span>
+              <strong>{transferToCard?.name || (transferToId ? getCardNameById(transferToId) : 'Account')}</strong>
+            </div>
+          </>
+        ) : (
+          (isExpense || linkedCard) && (
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: 'var(--ink-secondary)' }}>{isExpense ? 'Payment' : 'Account'}</span>
+              <strong>{payLabel}</strong>
+            </div>
+          )
         )}
         {displayNotes && (
           <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '0.55rem', marginTop: '0.2rem' }}>
@@ -70,18 +86,20 @@ export function TransactionDetailsModal({ tx, onClose, onEdit, onDelete }: Trans
       </div>
 
       <div style={{ display: 'flex', gap: '0.55rem', marginTop: '0.35rem' }}>
-        <button
-          type="button"
-          className="btn-primary"
-          style={{ flex: 2, marginTop: 0 }}
-          onClick={() => {
-            haptic();
-            onClose();
-            onEdit(tx);
-          }}
-        >
-          Edit
-        </button>
+        {!isTransfer && (
+          <button
+            type="button"
+            className="btn-primary"
+            style={{ flex: 2, marginTop: 0 }}
+            onClick={() => {
+              haptic();
+              onClose();
+              onEdit(tx);
+            }}
+          >
+            Edit
+          </button>
+        )}
         <button
           type="button"
           className="btn-danger"

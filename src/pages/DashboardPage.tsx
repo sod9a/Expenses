@@ -4,7 +4,7 @@ import { TransactionRow } from '@/components/TransactionRow';
 import { ModalSheet } from '@/components/modals/ModalSheet';
 import type { CardColor, CardKind, CreditCard, PageId, Transaction, WalletTabId } from '@/types/finance';
 import { getCategoryMeta } from '@/utils/categories';
-import { formatCurrency, formatMonthYear, haptic, shiftMonth, toMonthKey } from '@/utils/format';
+import { formatCurrency, formatMonthYear, getTransferToCardId, haptic, isTransferTx, shiftMonth, toMonthKey } from '@/utils/format';
 
 interface DashboardPageProps {
   onNavigate: (page: PageId, walletTab?: WalletTabId) => void;
@@ -12,6 +12,7 @@ interface DashboardPageProps {
   onDeleteTx: (tx: Transaction) => void;
   onOpenCardModal: (card?: CreditCard | null, defaultKind?: CardKind) => void;
   onOpenPayCardModal: (cardId: string) => void;
+  onOpenTransfer: (fromCardId?: string | null) => void;
 }
 
 interface DeckSlide {
@@ -42,7 +43,8 @@ export function DashboardPage({
   onInspectTx,
   onDeleteTx,
   onOpenCardModal,
-  onOpenPayCardModal
+  onOpenPayCardModal,
+  onOpenTransfer
 }: DashboardPageProps) {
   const {
     transactions,
@@ -97,7 +99,8 @@ export function DashboardPage({
             t.type === 'expense' &&
             !isCreditTx(t) &&
             t.paymentMethod !== 'mykasih' &&
-            t.category !== 'Credit Card Payment'
+            t.category !== 'Credit Card Payment' &&
+            !isTransferTx(t)
         )
         .reduce((s, t) => s + (Number(t.amount) || 0), 0);
       const ccPay = list
@@ -110,7 +113,7 @@ export function DashboardPage({
     const selectedStats = calcCashNet(filtered);
 
     const totalExp = filtered
-      .filter((t) => t.type === 'expense' && t.category !== 'Credit Card Payment')
+      .filter((t) => t.type === 'expense' && t.category !== 'Credit Card Payment' && !isTransferTx(t))
       .reduce((s, t) => s + (Number(t.amount) || 0), 0);
 
     const baseCarry = typeof settings.carryOverBalance === 'number' ? settings.carryOverBalance : 0;
@@ -131,7 +134,7 @@ export function DashboardPage({
 
     const catMap: Record<string, number> = {};
     filtered
-      .filter((t) => t.type === 'expense' && t.category !== 'Credit Card Payment')
+      .filter((t) => t.type === 'expense' && t.category !== 'Credit Card Payment' && !isTransferTx(t))
       .forEach((t) => {
         const c = t.category || 'Other';
         catMap[c] = (catMap[c] || 0) + (Number(t.amount) || 0);
@@ -319,6 +322,7 @@ export function DashboardPage({
       return monthTxs
         .filter((t) => {
           if (t.cardId === activeSlide.id || t.cardId === activeSlide.name) return true;
+          if (isTransferTx(t) && getTransferToCardId(t.notes) === activeSlide.id) return true;
           if (t.category === 'Credit Card Payment' && t.notes?.includes(srcTag)) return true;
           return false;
         })
@@ -710,6 +714,34 @@ export function DashboardPage({
               : 'Recent Transactions'}
           </h2>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+            {debitCards.length >= 1 && (
+              <button
+                type="button"
+                className="hc-move-btn"
+                onClick={() => {
+                  haptic();
+                  onOpenTransfer(activeSlide?.kind === 'debit' && !activeSlide.isVirtualMain ? activeSlide.id : null);
+                }}
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M17 4l4 4-4 4" />
+                  <path d="M3 8h18" />
+                  <path d="M7 20l-4-4 4-4" />
+                  <path d="M21 16H3" />
+                </svg>
+                <span>Move</span>
+              </button>
+            )}
             {activeSlide && !activeSlide.isVirtualMain && (
               <button
                 type="button"

@@ -8,6 +8,7 @@ interface WalletPageProps {
   onChangeTab: (tab: WalletTabId) => void;
   onOpenCardModal: (card?: CreditCard | null, defaultKind?: CardKind) => void;
   onOpenPayCardModal: (cardId: string) => void;
+  onOpenTransfer: (fromCardId?: string | null) => void;
   onAddMyKasihTx: () => void;
   onEditMyKasih: () => void;
   onOpenSavingsModal: (goal?: SavingsGoal | null) => void;
@@ -23,6 +24,7 @@ export function WalletPage({
   onChangeTab,
   onOpenCardModal,
   onOpenPayCardModal,
+  onOpenTransfer,
   onAddMyKasihTx,
   onEditMyKasih,
   onOpenSavingsModal,
@@ -114,20 +116,50 @@ export function WalletPage({
                 {debitCards.length} {debitCards.length === 1 ? 'account' : 'accounts'} linked
               </span>
             </div>
-            <button
-              type="button"
-              className="wallet-add-pill"
-              onClick={() => {
-                haptic();
-                onOpenCardModal(null, 'debit');
-              }}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-              </svg>
-              <span>Add Account</span>
-            </button>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+              {debitCards.length >= 2 && (
+                <button
+                  type="button"
+                  className="hc-move-btn"
+                  onClick={() => {
+                    haptic();
+                    onOpenTransfer(debitCards[0]?.id || null);
+                  }}
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M17 4l4 4-4 4" />
+                    <path d="M3 8h18" />
+                    <path d="M7 20l-4-4 4-4" />
+                    <path d="M21 16H3" />
+                  </svg>
+                  <span>Move</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="wallet-add-pill"
+                onClick={() => {
+                  haptic();
+                  onOpenCardModal(null, 'debit');
+                }}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                <span>Add Account</span>
+              </button>
+            </div>
           </div>
 
           <div className="wallet-cc-list" style={{ marginBottom: '1.4rem' }}>

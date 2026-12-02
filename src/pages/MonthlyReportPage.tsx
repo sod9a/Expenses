@@ -9,7 +9,7 @@ export function MonthlyReportPage() {
   const months = useMemo(() => {
     const map: Record<string, { income: number; expense: number }> = {};
     transactions
-      .filter((t) => t.date && t.category !== 'Credit Card Payment')
+      .filter((t) => t.date && t.category !== 'Credit Card Payment' && t.category !== 'Transfer')
       .forEach((t) => {
         const key = t.date.slice(0, 7);
         if (!map[key]) map[key] = { income: 0, expense: 0 };

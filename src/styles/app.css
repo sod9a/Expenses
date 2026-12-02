@@ -4635,11 +4635,187 @@ input[type="month"]::-webkit-date-and-time-value { text-align: left; min-height:
   }
 }
 
+.hc-move-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.34rem;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-med);
+  background: var(--bg-elevated);
+  color: var(--ink-primary);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color var(--t) var(--ease), background var(--t) var(--ease), transform 0.12s var(--ease);
+}
+.hc-move-btn:hover {
+  border-color: var(--primary-ink);
+}
+.hc-move-btn:active {
+  transform: scale(0.96);
+}
+:root.light-theme .hc-move-btn {
+  background: var(--bg-surface);
+}
+:root.light-theme .hc-move-btn:hover {
+  border-color: var(--primary);
+}
+.sw-tx-amount.transfer {
+  color: var(--ink-primary);
+}
+
+/* Move Money (TransferModal) */
+.transfer-empty-state {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  text-align: center;
+  padding: 0.5rem 0.25rem;
+}
+.transfer-empty-title {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+.transfer-empty-sub {
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+.transfer-acct-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+.transfer-acct-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.18rem;
+  min-height: 54px;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--r-md);
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--ink-primary);
+  font-family: 'DM Sans', sans-serif;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+  transition: border-color var(--t) var(--ease), background var(--t) var(--ease), transform 0.12s var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.transfer-acct-tile:hover {
+  border-color: var(--border-med);
+}
+.transfer-acct-tile:active {
+  transform: scale(0.97);
+}
+.transfer-acct-name {
+  width: 100%;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.transfer-acct-bal {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.transfer-acct-tile.active {
+  border-color: var(--primary-ink);
+  background: rgba(15, 118, 110, 0.16);
+  box-shadow: inset 0 0 0 1px var(--primary-ink);
+}
+.transfer-acct-tile.active .transfer-acct-bal {
+  color: var(--primary-ink);
+}
+:root.light-theme .transfer-acct-tile {
+  background: var(--bg-card2);
+}
+:root.light-theme .transfer-acct-tile.active {
+  border-color: var(--primary);
+  background: var(--primary-container);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+:root.light-theme .transfer-acct-tile.active .transfer-acct-name {
+  color: var(--on-primary-container);
+}
+:root.light-theme .transfer-acct-tile.active .transfer-acct-bal {
+  color: #115e59;
+}
+.transfer-swap-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: -0.2rem 0;
+}
+.transfer-swap-line {
+  flex: 1;
+  height: 1px;
+  background: var(--border-subtle);
+}
+.transfer-swap-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-med);
+  background: var(--bg-elevated);
+  color: var(--ink-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color var(--t) var(--ease), transform 0.15s var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.transfer-swap-btn:hover {
+  border-color: var(--primary-ink);
+}
+.transfer-swap-btn:active {
+  transform: rotate(180deg) scale(0.94);
+}
+.transfer-amt-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+.transfer-all-btn {
+  min-height: 44px;
+  padding: 0.25rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-med);
+  background: transparent;
+  color: var(--primary-ink);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+:root.light-theme .transfer-all-btn {
+  color: var(--primary);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hc-card.hc-active,
   .hc-card.hc-peek-1,
   .hc-card.hc-peek-2,
   .hc-dot-pill,
+  .hc-move-btn,
   .tx-cat-select-btn,
   .tx-cat-select-chevron,
   .cat-popup-item,
@@ -4647,7 +4823,9 @@ input[type="month"]::-webkit-date-and-time-value { text-align: left; min-height:
   .acct-type-btn,
   .icon-pick-tile,
   .cc-theme-dot,
-  .cc-color-swatch {
+  .cc-color-swatch,
+  .transfer-acct-tile,
+  .transfer-swap-btn {
     transition: none;
   }
   .cat-popup-overlay,

@@ -17,6 +17,7 @@ import { TransactionModal } from '@/components/modals/TransactionModal';
 import { TransactionDetailsModal } from '@/components/modals/TransactionDetailsModal';
 import { CreditCardModal } from '@/components/modals/CreditCardModal';
 import { PayCreditCardModal } from '@/components/modals/PayCreditCardModal';
+import { TransferModal } from '@/components/modals/TransferModal';
 import { BudgetChartModal, BudgetModal } from '@/components/modals/BudgetModals';
 import { SavingsDetailsModal, SavingsGoalModal, SavingsTopupModal } from '@/components/modals/SavingsModals';
 import { LoanDetailsModal, LoanModal, LoanPayModal } from '@/components/modals/LoanModals';
@@ -53,6 +54,8 @@ export function App() {
   const [editingCard, setEditingCard] = useState<CreditCard | null>(null);
   const [cardModalKind, setCardModalKind] = useState<CardKind>('debit');
   const [payCardId, setPayCardId] = useState<string | null>(null);
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [transferFromId, setTransferFromId] = useState<string | null>(null);
 
   const [budgetModalOpen, setBudgetModalOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState<BudgetItem | null>(null);
@@ -81,6 +84,11 @@ export function App() {
     setEditingCard(card || null);
     setCardModalKind(card ? (card.cardType === 'debit' ? 'debit' : 'credit') : defaultKind);
     setCardModalOpen(true);
+  };
+
+  const handleOpenTransfer = (fromId?: string | null) => {
+    setTransferFromId(fromId || null);
+    setTransferOpen(true);
   };
 
   const handleOpenAddTx = (type: TxType = 'expense', pm: PaymentMethod = 'cash') => {
@@ -160,6 +168,7 @@ export function App() {
             onDeleteTx={handleDeleteTx}
             onOpenCardModal={handleOpenCardModal}
             onOpenPayCardModal={setPayCardId}
+            onOpenTransfer={handleOpenTransfer}
           />
         )}
 
@@ -183,6 +192,7 @@ export function App() {
             onChangeTab={setWalletTab}
             onOpenCardModal={handleOpenCardModal}
             onOpenPayCardModal={setPayCardId}
+            onOpenTransfer={handleOpenTransfer}
             onAddMyKasihTx={() => handleOpenAddTx('expense', 'mykasih')}
             onEditMyKasih={() => setMykasihOpen(true)}
             onOpenSavingsModal={(g) => {
@@ -238,6 +248,12 @@ export function App() {
         onClose={() => setCardModalOpen(false)}
       />
       <PayCreditCardModal cardId={payCardId} onClose={() => setPayCardId(null)} />
+      <TransferModal
+        open={transferOpen}
+        initialFromCardId={transferFromId}
+        onClose={() => setTransferOpen(false)}
+        onAddAccount={() => handleOpenCardModal(null, 'debit')}
+      />
       <BudgetModal
         open={budgetModalOpen}
         editingBudget={editingBudget}

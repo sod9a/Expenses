@@ -18,7 +18,7 @@ export function CategoriesPage() {
   const { sorted, totalExpense } = useMemo(() => {
     const map: Record<string, { income: number; expense: number; count: number }> = {};
     transactions
-      .filter((t) => t.date?.startsWith(monthKey) && t.category !== 'Credit Card Payment')
+      .filter((t) => t.date?.startsWith(monthKey) && t.category !== 'Credit Card Payment' && t.category !== 'Transfer')
       .forEach((t) => {
         const cat = t.category || 'General';
         if (!map[cat]) map[cat] = { income: 0, expense: 0, count: 0 };

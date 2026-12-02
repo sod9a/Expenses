@@ -1,6 +1,6 @@
 import type { Transaction } from '@/types/finance';
 import { getCategoryMeta } from '@/utils/categories';
-import { formatCurrency, formatDisplayDate, haptic } from '@/utils/format';
+import { formatCurrency, formatDisplayDate, haptic, isTransferTx } from '@/utils/format';
 
 interface TransactionRowProps {
   tx: Transaction;
@@ -11,12 +11,13 @@ interface TransactionRowProps {
 }
 
 export function TransactionRow({ tx, currency, cardName, onInspect, onDelete }: TransactionRowProps) {
+  const isTransfer = isTransferTx(tx);
   const isExpense = tx.type === 'expense';
   const meta = getCategoryMeta(tx.category || 'Other', tx.type);
   const title = tx.description || tx.category || 'Transaction';
-  const sign = isExpense ? '-' : '+';
+  const sign = isTransfer ? '' : isExpense ? '-' : '+';
   const isMyKasih = tx.paymentMethod === 'mykasih';
-  const showCardBadge = Boolean(cardName) && tx.category !== 'Credit Card Payment' && !isMyKasih;
+  const showCardBadge = Boolean(cardName) && tx.category !== 'Credit Card Payment' && !isTransfer && !isMyKasih;
 
   return (
     <div
@@ -47,7 +48,7 @@ export function TransactionRow({ tx, currency, cardName, onInspect, onDelete }: 
         {!showCardBadge && isMyKasih && <div className="sw-tx-badge">MyKasih</div>}
       </div>
       <div className="sw-tx-right">
-        <span className={`sw-tx-amount ${tx.type}`}>
+        <span className={`sw-tx-amount ${isTransfer ? 'transfer' : tx.type}`}>
           {sign}
           {formatCurrency(tx.amount, currency)}
         </span>

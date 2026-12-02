@@ -34,7 +34,7 @@ import type {
   UserSettings
 } from '@/types/finance';
 import { CARD_COLOR_KEYS } from '@/utils/categories';
-import { todayISO, toMonthKey } from '@/utils/format';
+import { formatCurrency, getTransferToCardId, isTransferTx, todayISO, toMonthKey } from '@/utils/format';
 
 const DEFAULT_SETTINGS: UserSettings = {
   currency: '$',
@@ -137,6 +137,13 @@ export interface FinanceContextValue {
   ) => Promise<void>;
   deleteCreditCard: (cardId: string) => Promise<void>;
   recordCardPayment: (cardId: string, amount: number, date: string, fromDebitCardId?: string | null) => Promise<void>;
+  recordAccountTransfer: (payload: {
+    fromCardId: string;
+    toCardId: string;
+    amount: number;
+    date: string;
+    notes?: string;
+  }) => Promise<void>;
   saveSavingsGoal: (
     payload: { name: string; target: number; saved: number; emoji: string; color: SavingsColor; deadline: string },
     editingId?: string | null
@@ -433,7 +440,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const isCreditTx = useCallback(
     (t: Transaction): boolean => {
       if (t.type !== 'expense') return false;
-      if (t.category === 'Credit Card Payment') return false;
+      if (t.category === 'Credit Card Payment' || isTransferTx(t)) return false;
       if (t.paymentMethod === 'mykasih') return false;
       if (t.paymentMethod === 'credit') return true;
       if (t.paymentMethod === 'cash') return false;
@@ -487,7 +494,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
                 t.type === 'expense' &&
                 !isCreditTx(t) &&
                 t.paymentMethod !== 'mykasih' &&
-                t.category !== 'Credit Card Payment'
+                t.category !== 'Credit Card Payment' &&
+                !isTransferTx(t)
             )
             .reduce((s, t) => s + (Number(t.amount) || 0), 0);
           const prevCCPay = prevTxs
@@ -621,10 +629,20 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     (card: CreditCard, txList: Transaction[]): { income: number; spent: number; net: number } => {
       let income = 0;
       let spent = 0;
+      let transferDelta = 0;
       const srcTag = `[src:${card.id}]`;
 
       for (const t of txList) {
         const amt = Number(t.amount) || 0;
+        if (isTransferTx(t)) {
+          if (t.cardId === card.id || t.cardId === card.name) {
+            transferDelta -= amt;
+          }
+          if (getTransferToCardId(t.notes) === card.id) {
+            transferDelta += amt;
+          }
+          continue;
+        }
         if (t.type === 'income') {
           if (t.cardId === card.id || t.cardId === card.name) {
             income += amt;
@@ -641,7 +659,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
           }
         }
       }
-      return { income, spent, net: income - spent };
+      return { income, spent, net: income - spent + transferDelta };
     },
     [isCreditTx]
   );
@@ -676,6 +694,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const getUnlinkedMainTransactions = useCallback(
     (txList: Transaction[]): Transaction[] =>
       txList.filter((t) => {
+        if (isTransferTx(t)) return false;
         if (t.type === 'income') return !t.cardId;
         if (t.type === 'expense') {
           if (t.category === 'Credit Card Payment') {
@@ -698,7 +717,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     let monthSpent = 0;
 
     for (const t of transactions) {
-      if (!t.date?.startsWith(curMonth)) continue;
+      if (!t.date?.startsWith(curMonth) || isTransferTx(t)) continue;
       const amt = Number(t.amount) || 0;
       if (t.type === 'income') {
         monthIncome += amt;
@@ -1103,6 +1122,37 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     [user, debitCards, getCardNameById, showToast]
   );
 
+  const recordAccountTransfer: FinanceContextValue['recordAccountTransfer'] = useCallback(
+    async ({ fromCardId, toCardId, amount, date, notes }) => {
+      if (!user) throw new Error('Not signed in');
+      if (!fromCardId || !toCardId || fromCardId === toCardId) {
+        throw new Error('Select two different accounts.');
+      }
+      const fromCard = debitCards.find((d) => d.id === fromCardId);
+      const toCard = debitCards.find((d) => d.id === toCardId);
+      if (!fromCard || !toCard) {
+        throw new Error('Selected account not found.');
+      }
+      const cleanNote = (notes || '').trim();
+      const noteText = (cleanNote ? `[to:${toCard.id}] ${cleanNote}` : `[to:${toCard.id}]`).slice(0, 1000);
+      await addDoc(collection(db, 'transactions'), {
+        uid: user.uid,
+        type: 'expense',
+        description: `${fromCard.name} -> ${toCard.name}`,
+        category: 'Transfer',
+        amount,
+        date: date || todayISO(),
+        notes: noteText,
+        paymentMethod: 'cash',
+        cardId: fromCard.id,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      showToast(`Moved ${formatCurrency(amount, settings.currency)} to ${toCard.name}!`, 'success');
+    },
+    [user, debitCards, settings.currency, showToast]
+  );
+
   const saveSavingsGoal: FinanceContextValue['saveSavingsGoal'] = useCallback(
     async (payload, editingId) => {
       if (!user) return;
@@ -1311,6 +1361,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     saveCreditCard,
     deleteCreditCard,
     recordCardPayment,
+    recordAccountTransfer,
     saveSavingsGoal,
     deleteSavingsGoal,
     adjustSavingsGoal,

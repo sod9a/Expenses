@@ -206,6 +206,13 @@ export function getCategoryMeta(cat: string, type: TxType = 'expense'): Category
       icon: solidIcon('M19 3H5c-1.1 0-1.99.9-1.99 2L3 19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1 11h-4v4h-4v-4H6v-4h4V6h4v4h4v4z')
     };
   }
+  if (key.includes('transfer')) {
+    return {
+      color: '#f4f4f5',
+      bg: 'rgba(148, 163, 184, 0.14)',
+      icon: solidIcon('M9.01 14H2v2h7.01v3L13 15l-3.99-4v3zm5.98-1v-3H22V8h-7.01V5L11 9l3.99 4z')
+    };
+  }
   if (key.includes('credit')) {
     return {
       color: '#0F766E',

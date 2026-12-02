@@ -79,3 +79,17 @@ export function getGreeting(): string {
   if (h < 17) return 'Good afternoon!';
   return 'Good evening!';
 }
+
+export function isTransferTx(tx: { category?: string } | null | undefined): boolean {
+  return Boolean(tx && tx.category === 'Transfer');
+}
+
+export function getTransferToCardId(notes?: string): string | null {
+  if (!notes) return null;
+  const m = notes.match(/\[to:([^\]]+)\]/);
+  return m ? m[1] : null;
+}
+
+export function stripInternalNoteTags(notes?: string): string {
+  return (notes || '').replace(/\s*\[(?:src|to):[^\]]+\]/g, '').trim();
+}

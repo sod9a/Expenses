@@ -20,7 +20,11 @@ export function BudgetsPage({ onOpenBudgetModal, onOpenBudgetChart }: BudgetsPag
 
   const { rows, totalLimit, totalSpent } = useMemo(() => {
     const monthExpenses = transactions.filter(
-      (t) => t.type === 'expense' && t.category !== 'Credit Card Payment' && t.date?.startsWith(monthKey)
+      (t) =>
+        t.type === 'expense' &&
+        t.category !== 'Credit Card Payment' &&
+        t.category !== 'Transfer' &&
+        t.date?.startsWith(monthKey)
     );
 
     const spentMap: Record<string, number> = {};
