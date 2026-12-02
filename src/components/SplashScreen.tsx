@@ -2,16 +2,16 @@ interface SplashScreenProps {
   message?: string;
 }
 
-export function SplashScreen({ message = 'Loading ExpenseFlow…' }: SplashScreenProps) {
+export function SplashScreen({ message = 'Loading ExpenseFlow...' }: SplashScreenProps) {
   return (
     <div className="splash-screen" role="status" aria-live="polite" aria-busy="true">
       <div className="splash-content">
         <img
-          src={`${import.meta.env.BASE_URL}favicon.png`}
-          alt="ExpenseFlow"
+          src={`${import.meta.env.BASE_URL}icon-192.png?v=3`}
+          alt="ExpenseFlow logo"
           className="splash-logo"
-          width={72}
-          height={72}
+          width={80}
+          height={80}
         />
         <h1 className="splash-title">ExpenseFlow</h1>
         <div className="splash-bar" aria-hidden="true">

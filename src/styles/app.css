@@ -2980,11 +2980,15 @@ input[type="month"]::-webkit-date-and-time-value { text-align: left; min-height:
   animation: pageIn 0.22s var(--ease) both;
 }
 .splash-logo {
-  width: 72px;
-  height: 72px;
-  border-radius: 18px;
+  width: 80px;
+  height: 80px;
+  border-radius: 20px;
   object-fit: cover;
-  box-shadow: var(--shadow-card);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: var(--shadow-float);
+}
+:root.light-theme .splash-logo {
+  border-color: rgba(15, 23, 42, 0.12);
 }
 .splash-title {
   font-family: 'Outfit', sans-serif;
