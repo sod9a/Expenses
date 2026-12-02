@@ -3315,6 +3315,62 @@ input[type="month"]::-webkit-date-and-time-value { text-align: left; min-height:
   color: var(--primary);
 }
 
+.carryover-toggle-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  min-height: 48px;
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--r-md);
+  border: 1.5px solid var(--border-med);
+  background: var(--bg-elevated);
+  cursor: pointer;
+  transition: border-color var(--t) var(--ease), background var(--t) var(--ease);
+}
+.carryover-toggle-card.active {
+  border-color: var(--primary-ink);
+  background: rgba(15, 118, 110, 0.14);
+}
+.carryover-toggle-card input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  margin-top: 0.12rem;
+  accent-color: var(--primary);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.carryover-toggle-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.carryover-toggle-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.25;
+}
+.carryover-toggle-sub {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  line-height: 1.35;
+}
+:root.light-theme .carryover-toggle-card {
+  background: var(--bg-card2);
+}
+:root.light-theme .carryover-toggle-card.active {
+  border-color: var(--primary);
+  background: var(--primary-container);
+}
+:root.light-theme .carryover-toggle-card.active .carryover-toggle-title {
+  color: var(--on-primary-container);
+}
+:root.light-theme .carryover-toggle-card.active .carryover-toggle-sub {
+  color: #115e59;
+}
+
 .icon-pick-tile {
   min-width: 44px;
   min-height: 44px;

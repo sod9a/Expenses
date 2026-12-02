@@ -10,7 +10,8 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
-  where
+  where,
+  writeBatch
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/AuthContext';
@@ -58,6 +59,13 @@ export interface DebitCardMonthStats {
   spent: number;
 }
 
+export interface MainAccountSummary {
+  balance: number;
+  monthIncome: number;
+  monthSpent: number;
+  unlinkedCount: number;
+}
+
 export interface WalletCardPayload {
   cardType: CardKind;
   subType: string;
@@ -67,6 +75,7 @@ export interface WalletCardPayload {
   limit?: number;
   dueDay?: number;
   color: CardColor;
+  carryOverMainHistory?: boolean;
 }
 
 export interface FinanceContextValue {
@@ -93,6 +102,7 @@ export interface FinanceContextValue {
   getCreditCardMonthSpent: (cardId: string, monthKey: string) => number;
   getDebitCardBalance: (cardId: string) => number;
   getDebitCardMonthStats: (cardId: string, monthKey: string) => DebitCardMonthStats;
+  mainAccountSummary: MainAccountSummary;
   totalDebitBalance: number;
   totalCardDebt: number;
   totalCardLimit: number;
@@ -663,6 +673,51 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     [debitCards, transactions, computeDebitNet]
   );
 
+  const getUnlinkedMainTransactions = useCallback(
+    (txList: Transaction[]): Transaction[] =>
+      txList.filter((t) => {
+        if (t.type === 'income') return !t.cardId;
+        if (t.type === 'expense') {
+          if (t.category === 'Credit Card Payment') {
+            return !(t.notes && t.notes.includes('[src:'));
+          }
+          if (!isCreditTx(t) && t.paymentMethod !== 'mykasih') {
+            return !t.cardId;
+          }
+        }
+        return false;
+      }),
+    [isCreditTx]
+  );
+
+  const mainAccountSummary = useMemo<MainAccountSummary>(() => {
+    const now = new Date();
+    const curMonth = toMonthKey(now.getFullYear(), now.getMonth());
+    const unlinked = getUnlinkedMainTransactions(transactions);
+    let monthIncome = 0;
+    let monthSpent = 0;
+
+    for (const t of transactions) {
+      if (!t.date?.startsWith(curMonth)) continue;
+      const amt = Number(t.amount) || 0;
+      if (t.type === 'income') {
+        monthIncome += amt;
+      } else if (t.type === 'expense') {
+        if (t.category === 'Credit Card Payment' || (!isCreditTx(t) && t.paymentMethod !== 'mykasih')) {
+          monthSpent += amt;
+        }
+      }
+    }
+
+    const baseCarry = typeof settings.carryOverBalance === 'number' ? settings.carryOverBalance : 0;
+    return {
+      balance: baseCarry + (monthIncome - monthSpent),
+      monthIncome,
+      monthSpent,
+      unlinkedCount: unlinked.length
+    };
+  }, [transactions, settings.carryOverBalance, isCreditTx, getUnlinkedMainTransactions]);
+
   const totalDebitBalance = useMemo(
     () => debitCards.reduce((sum, c) => sum + getDebitCardBalance(c.id), 0),
     [debitCards, getDebitCardBalance]
@@ -859,17 +914,52 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       if (payload.cardType === 'debit') {
         const desiredBalance = Number(payload.currentBalance) || 0;
         let anchoredInitial = desiredBalance;
+        const nextId =
+          editingId ||
+          `debit_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
+        let txsToLink: Transaction[] = [];
         if (editingId) {
           const existingDebit = debitCards.find((d) => d.id === editingId);
           if (existingDebit) {
             const netTx = computeDebitNet(existingDebit, transactions).net;
             anchoredInitial = desiredBalance - netTx;
           }
+        } else if (payload.carryOverMainHistory) {
+          txsToLink = getUnlinkedMainTransactions(transactions);
+          const migratedNet = txsToLink.reduce((sum, t) => {
+            const amt = Number(t.amount) || 0;
+            return t.type === 'income' ? sum + amt : sum - amt;
+          }, 0);
+          anchoredInitial = desiredBalance - migratedNet;
         }
+
+        if (txsToLink.length > 0) {
+          const srcTag = `[src:${nextId}]`;
+          for (let i = 0; i < txsToLink.length; i += 400) {
+            const chunk = txsToLink.slice(i, i + 400);
+            const batch = writeBatch(db);
+            for (const tx of chunk) {
+              const ref = doc(db, 'transactions', tx.id);
+              if (tx.type === 'expense' && tx.category === 'Credit Card Payment') {
+                const nextNotes = tx.notes ? `${tx.notes} ${srcTag}` : srcTag;
+                batch.update(ref, {
+                  notes: nextNotes.slice(0, 1000),
+                  updatedAt: serverTimestamp()
+                });
+              } else {
+                batch.update(ref, {
+                  cardId: nextId,
+                  updatedAt: serverTimestamp()
+                });
+              }
+            }
+            await batch.commit();
+          }
+        }
+
         const entry: CreditCard = {
-          id:
-            editingId ||
-            `debit_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`,
+          id: nextId,
           cardType: 'debit',
           subType: payload.subType || 'Bank',
           name: payload.name,
@@ -941,6 +1031,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       debitCards,
       transactions,
       computeDebitNet,
+      getUnlinkedMainTransactions,
       getCardLimit,
       getCardDueDay,
       getCardColor,
@@ -1201,6 +1292,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     getCreditCardMonthSpent,
     getDebitCardBalance,
     getDebitCardMonthStats,
+    mainAccountSummary,
     totalDebitBalance,
     totalCardDebt,
     totalCardLimit,

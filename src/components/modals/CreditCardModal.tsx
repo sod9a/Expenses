@@ -3,7 +3,7 @@ import { ModalSheet } from '@/components/modals/ModalSheet';
 import { useFinance } from '@/context/FinanceContext';
 import type { CardColor, CardKind, CreditCard, DebitSubType } from '@/types/finance';
 import { WALLET_CARD_COLORS, inferBankCardColor } from '@/utils/categories';
-import { formatCentInput, haptic } from '@/utils/format';
+import { formatCentInput, formatCurrency, haptic } from '@/utils/format';
 
 interface CreditCardModalProps {
   open: boolean;
@@ -72,6 +72,8 @@ export function CreditCardModal({
   const {
     settings,
     allCards,
+    debitCards,
+    mainAccountSummary,
     getCardLimit,
     getCardDueDay,
     getCardColor,
@@ -85,6 +87,7 @@ export function CreditCardModal({
   const [name, setName] = useState('');
   const [last4, setLast4] = useState('');
   const [balance, setBalance] = useState('');
+  const [carryOverHistory, setCarryOverHistory] = useState(false);
   const [limit, setLimit] = useState('');
   const [dueDay, setDueDay] = useState('25');
   const [color, setColor] = useState<CardColor>('gold');
@@ -108,20 +111,27 @@ export function CreditCardModal({
           const st = (editingCard.subType as DebitSubType) || 'Bank';
           setSubType(DEBIT_SUBTYPES.some((item) => item.id === st) ? st : 'Bank');
           setBalance(getDebitCardBalance(editingCard.id).toFixed(2));
+          setCarryOverHistory(false);
           setLimit('');
           setDueDay('25');
         } else {
           setSubType('Bank');
           setBalance('');
+          setCarryOverHistory(false);
           setLimit(String(getCardLimit(editingCard).toFixed(2)));
           setDueDay(String(getCardDueDay(editingCard)));
         }
       } else {
+        const shouldOfferCarryOver =
+          initialKind === 'debit' &&
+          debitCards.length === 0 &&
+          (mainAccountSummary.unlinkedCount > 0 || mainAccountSummary.balance > 0);
         setKind(initialKind);
         setSubType('Bank');
         setName('');
         setLast4('');
-        setBalance('');
+        setCarryOverHistory(shouldOfferCarryOver);
+        setBalance(shouldOfferCarryOver && mainAccountSummary.balance > 0 ? mainAccountSummary.balance.toFixed(2) : '');
         setLimit('');
         setDueDay(String(settings.creditPoolDueDay || 25));
         setColor(initialKind === 'debit' ? 'gold' : 'blue');
@@ -133,6 +143,9 @@ export function CreditCardModal({
     editingCard,
     initialKind,
     allCards,
+    debitCards.length,
+    mainAccountSummary.balance,
+    mainAccountSummary.unlinkedCount,
     getCardLimit,
     getCardDueDay,
     getCardColor,
@@ -182,7 +195,8 @@ export function CreditCardModal({
             name: trimmed,
             last4: digits ? digits.padStart(4, '0') : '',
             currentBalance: numBal,
-            color
+            color,
+            carryOverMainHistory: !editingCard && carryOverHistory
           },
           editingCard?.id
         );
@@ -326,6 +340,31 @@ export function CreditCardModal({
                 />
               </div>
             </div>
+
+            {!editingCard && mainAccountSummary.unlinkedCount > 0 && (
+              <label className={`carryover-toggle-card${carryOverHistory ? ' active' : ''}`}>
+                <input
+                  type="checkbox"
+                  checked={carryOverHistory}
+                  onChange={(e) => {
+                    haptic();
+                    const checked = e.target.checked;
+                    setCarryOverHistory(checked);
+                    if (checked && !balance && mainAccountSummary.balance > 0) {
+                      setBalance(mainAccountSummary.balance.toFixed(2));
+                    }
+                  }}
+                />
+                <span className="carryover-toggle-copy">
+                  <span className="carryover-toggle-title">Keep Main Account history &amp; monthly totals</span>
+                  <span className="carryover-toggle-sub">
+                    Moves {formatCurrency(mainAccountSummary.monthIncome, settings.currency)} income and{' '}
+                    {formatCurrency(mainAccountSummary.monthSpent, settings.currency)} spent this month ({mainAccountSummary.unlinkedCount}{' '}
+                    {mainAccountSummary.unlinkedCount === 1 ? 'transaction' : 'transactions'}) to this account.
+                  </span>
+                </span>
+              </label>
+            )}
 
             <div className="input-group" style={{ marginBottom: 0 }}>
               <label htmlFor="cc-last4-debit">Last 4 Digits (optional)</label>
