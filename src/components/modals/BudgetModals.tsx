@@ -3,7 +3,7 @@ import { ModalSheet } from '@/components/modals/ModalSheet';
 import { useFinance } from '@/context/FinanceContext';
 import type { BudgetItem } from '@/types/finance';
 import { BUDGET_CATEGORIES } from '@/utils/categories';
-import { formatCurrency } from '@/utils/format';
+import { formatCentInput, formatCurrency } from '@/utils/format';
 
 interface BudgetModalProps {
   open: boolean;
@@ -68,7 +68,7 @@ export function BudgetModal({ open, editingBudget, onClose }: BudgetModalProps) 
           <label htmlFor="budget-lim">Monthly Limit</label>
           <div className="amount-input-wrap">
             <span className="currency-symbol">{settings.currency}</span>
-            <input id="budget-lim" type="text" placeholder="0.00" inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} />
+            <input id="budget-lim" type="text" placeholder="0.00" inputMode="numeric" value={limit} onChange={(e) => setLimit(formatCentInput(e.target.value))} />
           </div>
         </div>
         <button type="submit" className="btn-primary" disabled={saving}>

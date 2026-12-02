@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ModalSheet } from '@/components/modals/ModalSheet';
 import { useFinance } from '@/context/FinanceContext';
-import { haptic, todayISO } from '@/utils/format';
+import { formatCentInput, haptic, todayISO } from '@/utils/format';
 
 interface PayCreditCardModalProps {
   cardId: string | null;
@@ -106,9 +106,9 @@ export function PayCreditCardModal({ cardId, onClose }: PayCreditCardModalProps)
               id="cc-pay-amt"
               type="text"
               placeholder="0.00"
-              inputMode="decimal"
+              inputMode="numeric"
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onChange={(e) => setAmount(formatCentInput(e.target.value))}
             />
           </div>
         </div>

@@ -3,6 +3,14 @@ export const MONTH_NAMES = [
   'July', 'August', 'September', 'October', 'November', 'December'
 ] as const;
 
+export function formatCentInput(raw: string): string {
+  const digits = raw.replace(/\D/g, '').replace(/^0+/, '');
+  if (!digits) return '';
+  const capped = digits.slice(0, 11);
+  const cents = capped.padStart(3, '0');
+  return `${cents.slice(0, -2)}.${cents.slice(-2)}`;
+}
+
 export function formatCurrency(n: number | string | undefined | null, currency = '$'): string {
   const num = typeof n === 'number' ? n : parseFloat(String(n ?? 0)) || 0;
   const formatted = new Intl.NumberFormat('en-US', {

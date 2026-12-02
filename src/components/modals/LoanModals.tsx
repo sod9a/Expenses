@@ -3,7 +3,7 @@ import { ModalSheet } from '@/components/modals/ModalSheet';
 import { useFinance } from '@/context/FinanceContext';
 import type { LoanColor, LoanItem } from '@/types/finance';
 import { LOAN_COLORS, LOAN_ICON_KEYS, normalizeLoanIconKey, renderLoanIcon } from '@/utils/categories';
-import { formatCurrency, formatDisplayDate, haptic, todayISO } from '@/utils/format';
+import { formatCentInput, formatCurrency, formatDisplayDate, haptic, todayISO } from '@/utils/format';
 
 interface LoanModalProps {
   open: boolean;
@@ -109,21 +109,21 @@ export function LoanModal({ open, editingLoan, onClose }: LoanModalProps) {
           <label htmlFor="loan-total">Total Loan Amount</label>
           <div className="amount-input-wrap">
             <span className="currency-symbol">{settings.currency}</span>
-            <input id="loan-total" type="text" placeholder="0.00" inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value)} />
+            <input id="loan-total" type="text" placeholder="0.00" inputMode="numeric" value={total} onChange={(e) => setTotal(formatCentInput(e.target.value))} />
           </div>
         </div>
         <div className="input-group" style={{ marginBottom: 0 }}>
           <label htmlFor="loan-paid">Already Paid</label>
           <div className="amount-input-wrap">
             <span className="currency-symbol">{settings.currency}</span>
-            <input id="loan-paid" type="text" placeholder="0.00" inputMode="decimal" value={paid} onChange={(e) => setPaid(e.target.value)} />
+            <input id="loan-paid" type="text" placeholder="0.00" inputMode="numeric" value={paid} onChange={(e) => setPaid(formatCentInput(e.target.value))} />
           </div>
         </div>
         <div className="input-group" style={{ marginBottom: 0 }}>
           <label htmlFor="loan-monthly">Monthly Installment (optional)</label>
           <div className="amount-input-wrap">
             <span className="currency-symbol">{settings.currency}</span>
-            <input id="loan-monthly" type="text" placeholder="0.00" inputMode="decimal" value={monthly} onChange={(e) => setMonthly(e.target.value)} />
+            <input id="loan-monthly" type="text" placeholder="0.00" inputMode="numeric" value={monthly} onChange={(e) => setMonthly(formatCentInput(e.target.value))} />
           </div>
         </div>
         <div className="input-group" style={{ marginBottom: 0 }}>
@@ -231,7 +231,7 @@ export function LoanPayModal({ loan, onClose }: LoanPayModalProps) {
           <label htmlFor="loan-pay-amt">Payment Amount</label>
           <div className="amount-input-wrap">
             <span className="currency-symbol">{settings.currency}</span>
-            <input id="loan-pay-amt" type="text" placeholder="0.00" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <input id="loan-pay-amt" type="text" placeholder="0.00" inputMode="numeric" value={amount} onChange={(e) => setAmount(formatCentInput(e.target.value))} />
           </div>
         </div>
         <div className="input-group" style={{ marginBottom: 0 }}>

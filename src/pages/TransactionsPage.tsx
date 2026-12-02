@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useFinance } from '@/context/FinanceContext';
 import { TransactionRow } from '@/components/TransactionRow';
 import type { Transaction } from '@/types/finance';
-import { formatCurrency, formatMonthYear, haptic, shiftMonth, toMonthKey } from '@/utils/format';
+import { formatCentInput, formatCurrency, formatMonthYear, haptic, shiftMonth, toMonthKey } from '@/utils/format';
 
 interface TransactionsPageProps {
   onInspectTx: (tx: Transaction) => void;
@@ -239,9 +239,9 @@ export function TransactionsPage({ onInspectTx, onDeleteTx }: TransactionsPagePr
                   type="text"
                   className="checklist-input checklist-amount-input"
                   placeholder="0.00"
-                  inputMode="decimal"
+                  inputMode="numeric"
                   value={itemAmount}
-                  onChange={(e) => setItemAmount(e.target.value)}
+                  onChange={(e) => setItemAmount(formatCentInput(e.target.value))}
                 />
               </div>
               <button type="submit" className="checklist-add-btn" disabled={addingItem}>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useFinance } from '@/context/FinanceContext';
-import { formatCurrency, haptic } from '@/utils/format';
+import { formatCentInput, formatCurrency, haptic } from '@/utils/format';
 
 interface ToolsPageProps {
   onAddMyKasihTx: () => void;
@@ -125,9 +125,9 @@ export function ToolsPage({ onAddMyKasihTx, onEditMyKasih }: ToolsPageProps) {
             className="checklist-input"
             style={{ maxWidth: 96 }}
             placeholder="0.00"
-            inputMode="decimal"
+            inputMode="numeric"
             value={itemAmount}
-            onChange={(e) => setItemAmount(e.target.value)}
+            onChange={(e) => setItemAmount(formatCentInput(e.target.value))}
           />
           <button type="submit" className="checklist-add-btn">
             + Add

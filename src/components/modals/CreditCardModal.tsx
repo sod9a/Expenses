@@ -3,7 +3,7 @@ import { ModalSheet } from '@/components/modals/ModalSheet';
 import { useFinance } from '@/context/FinanceContext';
 import type { CardColor, CardKind, CreditCard, DebitSubType } from '@/types/finance';
 import { WALLET_CARD_COLORS, inferBankCardColor } from '@/utils/categories';
-import { haptic } from '@/utils/format';
+import { formatCentInput, haptic } from '@/utils/format';
 
 interface CreditCardModalProps {
   open: boolean;
@@ -319,10 +319,10 @@ export function CreditCardModal({
                 <input
                   id="cc-bal"
                   type="text"
-                  inputMode="decimal"
+                  inputMode="numeric"
                   placeholder="0.00"
                   value={balance}
-                  onChange={(e) => setBalance(e.target.value)}
+                  onChange={(e) => setBalance(formatCentInput(e.target.value))}
                 />
               </div>
             </div>
@@ -364,10 +364,10 @@ export function CreditCardModal({
                 <input
                   id="cc-limit"
                   type="text"
-                  inputMode="decimal"
-                  placeholder="2000.00"
+                  inputMode="numeric"
+                  placeholder="0.00"
                   value={limit}
-                  onChange={(e) => setLimit(e.target.value)}
+                  onChange={(e) => setLimit(formatCentInput(e.target.value))}
                 />
               </div>
             </div>
@@ -407,19 +407,18 @@ export function CreditCardModal({
                   aria-label={c.label}
                   title={c.label}
                   className={`cc-theme-swatch${isSelected ? ' active' : ''}${c.lightInk ? ' light-ink' : ''}`}
-                  style={{ background: c.swatch }}
                   onClick={() => {
                     haptic();
                     setColorTouched(true);
                     setColor(c.key);
                   }}
                 >
-                  <span className="cc-theme-chip-mark" aria-hidden="true" />
-                  {isSelected && (
-                    <span className="cc-theme-check" aria-hidden="true">
+                  <span className="cc-theme-dot" style={{ background: c.swatch }} aria-hidden="true">
+                    {isSelected && (
                       <svg
-                        width="13"
-                        height="13"
+                        className="cc-theme-check-icon"
+                        width="14"
+                        height="14"
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
@@ -429,8 +428,8 @@ export function CreditCardModal({
                       >
                         <polyline points="20 6 9 17 4 12" />
                       </svg>
-                    </span>
-                  )}
+                    )}
+                  </span>
                 </button>
               );
             })}

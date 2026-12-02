@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ModalSheet } from '@/components/modals/ModalSheet';
 import { useFinance } from '@/context/FinanceContext';
+import { formatCentInput } from '@/utils/format';
 
 interface MyKasihModalProps {
   open: boolean;
@@ -77,10 +78,10 @@ export function MyKasihModal({ open, onClose }: MyKasihModalProps) {
             <input
               id="mk-allow"
               type="text"
-              inputMode="decimal"
+              inputMode="numeric"
               placeholder="50.00"
               value={allowance}
-              onChange={(e) => setAllowance(e.target.value)}
+              onChange={(e) => setAllowance(formatCentInput(e.target.value))}
             />
           </div>
         </div>
@@ -92,10 +93,10 @@ export function MyKasihModal({ open, onClose }: MyKasihModalProps) {
             <input
               id="mk-bal"
               type="text"
-              inputMode="decimal"
+              inputMode="numeric"
               placeholder="0.00"
               value={balance}
-              onChange={(e) => setBalance(e.target.value)}
+              onChange={(e) => setBalance(formatCentInput(e.target.value))}
             />
           </div>
         </div>

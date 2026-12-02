@@ -3,7 +3,7 @@ import { useFinance } from '@/context/FinanceContext';
 import { ModalSheet } from '@/components/modals/ModalSheet';
 import type { PaymentMethod, Transaction, TxType } from '@/types/finance';
 import { TX_CATEGORIES_BY_TYPE, getCategoryMeta } from '@/utils/categories';
-import { haptic, todayISO } from '@/utils/format';
+import { formatCentInput, haptic, todayISO } from '@/utils/format';
 
 interface TransactionModalProps {
   open: boolean;
@@ -272,9 +272,9 @@ export function TransactionModal({
                 type="text"
                 id="tx-amount"
                 placeholder="0.00"
-                inputMode="decimal"
+                inputMode="numeric"
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                onChange={(e) => setAmount(formatCentInput(e.target.value))}
               />
             </div>
           </div>

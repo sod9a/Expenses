@@ -8,7 +8,7 @@ import {
   normalizeSavingsIconKey,
   renderSavingsIcon
 } from '@/utils/categories';
-import { formatCurrency, formatDisplayDate, haptic, todayISO } from '@/utils/format';
+import { formatCentInput, formatCurrency, formatDisplayDate, haptic, todayISO } from '@/utils/format';
 
 interface SavingsGoalModalProps {
   open: boolean;
@@ -86,14 +86,14 @@ export function SavingsGoalModal({ open, editingGoal, onClose }: SavingsGoalModa
           <label htmlFor="sav-target">Target Amount</label>
           <div className="amount-input-wrap">
             <span className="currency-symbol">{settings.currency}</span>
-            <input id="sav-target" type="text" placeholder="0.00" inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} />
+            <input id="sav-target" type="text" placeholder="0.00" inputMode="numeric" value={target} onChange={(e) => setTarget(formatCentInput(e.target.value))} />
           </div>
         </div>
         <div className="input-group" style={{ marginBottom: 0 }}>
           <label htmlFor="sav-saved">Current Saved</label>
           <div className="amount-input-wrap">
             <span className="currency-symbol">{settings.currency}</span>
-            <input id="sav-saved" type="text" placeholder="0.00" inputMode="decimal" value={saved} onChange={(e) => setSaved(e.target.value)} />
+            <input id="sav-saved" type="text" placeholder="0.00" inputMode="numeric" value={saved} onChange={(e) => setSaved(formatCentInput(e.target.value))} />
           </div>
         </div>
         <div className="input-group" style={{ marginBottom: 0 }}>
@@ -206,7 +206,7 @@ export function SavingsTopupModal({ goal, onClose }: SavingsTopupModalProps) {
           <label htmlFor="sav-adj-amt">Amount</label>
           <div className="amount-input-wrap">
             <span className="currency-symbol">{settings.currency}</span>
-            <input id="sav-adj-amt" type="text" placeholder="0.00" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <input id="sav-adj-amt" type="text" placeholder="0.00" inputMode="numeric" value={amount} onChange={(e) => setAmount(formatCentInput(e.target.value))} />
           </div>
         </div>
         <div className="input-group" style={{ marginBottom: 0 }}>
