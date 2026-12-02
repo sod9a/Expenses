@@ -12,7 +12,51 @@ interface CreditCardModalProps {
   onClose: () => void;
 }
 
-const DEBIT_SUBTYPES: readonly DebitSubType[] = ['Bank', 'Debit Card', 'E-Wallet', 'Cash'];
+const DEBIT_SUBTYPES: readonly { id: DebitSubType; icon: React.ReactNode }[] = [
+  {
+    id: 'Bank',
+    icon: (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M3 21h18" />
+        <path d="M3 10h18" />
+        <path d="M5 6l7-3 7 3" />
+        <path d="M4 10v11" />
+        <path d="M20 10v11" />
+        <path d="M8 14v3" />
+        <path d="M12 14v3" />
+        <path d="M16 14v3" />
+      </svg>
+    )
+  },
+  {
+    id: 'Debit Card',
+    icon: (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="2" y="5" width="20" height="14" rx="2.5" />
+        <line x1="2" y1="10" x2="22" y2="10" />
+      </svg>
+    )
+  },
+  {
+    id: 'E-Wallet',
+    icon: (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="6" y="2" width="12" height="20" rx="2.5" />
+        <line x1="11" y1="18" x2="13" y2="18" />
+      </svg>
+    )
+  },
+  {
+    id: 'Cash',
+    icon: (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="2" y="6" width="20" height="12" rx="2" />
+        <circle cx="12" cy="12" r="2.8" />
+        <path d="M6 12h.01M18 12h.01" />
+      </svg>
+    )
+  }
+];
 
 function parseAmountInput(raw: string): number {
   const cleaned = raw.replace(/[^0-9.-]/g, '');
@@ -62,7 +106,7 @@ export function CreditCardModal({
         setColor(getCardColor(editingCard, idx >= 0 ? idx : 0));
         if (cardKind === 'debit') {
           const st = (editingCard.subType as DebitSubType) || 'Bank';
-          setSubType(DEBIT_SUBTYPES.includes(st) ? st : 'Bank');
+          setSubType(DEBIT_SUBTYPES.some((item) => item.id === st) ? st : 'Bank');
           setBalance(getDebitCardBalance(editingCard.id).toFixed(2));
           setLimit('');
           setDueDay('25');
@@ -245,23 +289,23 @@ export function CreditCardModal({
           <>
             <div className="input-group" style={{ marginBottom: 0 }}>
               <label id="debit-subtype-label">Account Type</label>
-              <div className="tx-cat-grid" role="radiogroup" aria-labelledby="debit-subtype-label">
+              <div className="acct-type-grid" role="radiogroup" aria-labelledby="debit-subtype-label">
                 {DEBIT_SUBTYPES.map((st) => {
-                  const active = subType === st;
+                  const active = subType === st.id;
                   return (
                     <button
-                      key={st}
+                      key={st.id}
                       type="button"
                       role="radio"
                       aria-checked={active}
-                      className={`tx-cat-tile${active ? ' active' : ''}`}
-                      style={{ minHeight: 38, padding: '0.35rem 0.75rem' }}
+                      className={`acct-type-btn${active ? ' active' : ''}`}
                       onClick={() => {
                         haptic();
-                        setSubType(st);
+                        setSubType(st.id);
                       }}
                     >
-                      <span className="tx-cat-tile-label">{st}</span>
+                      <span className="acct-type-icon">{st.icon}</span>
+                      <span>{st.id}</span>
                     </button>
                   );
                 })}
@@ -343,25 +387,53 @@ export function CreditCardModal({
         )}
 
         <div className="input-group" style={{ marginBottom: 0 }}>
-          <label>Card Theme</label>
-          <div className="cc-color-picker" role="radiogroup" aria-label="Card color theme">
-            {WALLET_CARD_COLORS.map((c) => (
-              <button
-                key={c.key}
-                type="button"
-                role="radio"
-                aria-checked={color === c.key}
-                aria-label={c.label}
-                title={c.label}
-                className={`cc-color-swatch${color === c.key ? ' active' : ''}`}
-                style={{ background: c.gradient }}
-                onClick={() => {
-                  haptic();
-                  setColorTouched(true);
-                  setColor(c.key);
-                }}
-              />
-            ))}
+          <div className="cc-theme-header">
+            <label id="cc-theme-label" style={{ marginBottom: 0 }}>
+              Card Theme
+            </label>
+            <span className="cc-theme-selected-name">
+              {WALLET_CARD_COLORS.find((c) => c.key === color)?.label || 'Black & Yellow'}
+            </span>
+          </div>
+          <div className="cc-theme-grid" role="radiogroup" aria-labelledby="cc-theme-label">
+            {WALLET_CARD_COLORS.map((c) => {
+              const isSelected = color === c.key;
+              return (
+                <button
+                  key={c.key}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  aria-label={c.label}
+                  title={c.label}
+                  className={`cc-theme-swatch${isSelected ? ' active' : ''}${c.lightInk ? ' light-ink' : ''}`}
+                  style={{ background: c.swatch }}
+                  onClick={() => {
+                    haptic();
+                    setColorTouched(true);
+                    setColor(c.key);
+                  }}
+                >
+                  <span className="cc-theme-chip-mark" aria-hidden="true" />
+                  {isSelected && (
+                    <span className="cc-theme-check" aria-hidden="true">
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
 

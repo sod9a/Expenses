@@ -2,7 +2,19 @@ export type TxType = 'income' | 'expense';
 export type PaymentMethod = 'cash' | 'credit' | 'mykasih';
 export type CardKind = 'debit' | 'credit';
 export type DebitSubType = 'Bank' | 'Debit Card' | 'E-Wallet' | 'Cash';
-export type CardColor = 'gold' | 'obsidian' | 'blue' | 'teal' | 'indigo' | 'crimson' | 'slate' | 'amber';
+export type CardColor =
+  | 'gold'
+  | 'rosepearl'
+  | 'silverred'
+  | 'obsidian'
+  | 'crimson'
+  | 'blue'
+  | 'teal'
+  | 'indigo'
+  | 'sunset'
+  | 'cyber'
+  | 'slate'
+  | 'amber';
 export type SavingsColor = 'emerald' | 'blue' | 'indigo' | 'amber' | 'rose' | 'slate';
 export type LoanColor = 'blue' | 'indigo' | 'emerald' | 'amber' | 'rose' | 'slate';
 export type PageId =

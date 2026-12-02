@@ -32,6 +32,7 @@ import type {
   TxType,
   UserSettings
 } from '@/types/finance';
+import { CARD_COLOR_KEYS } from '@/utils/categories';
 import { todayISO, toMonthKey } from '@/utils/format';
 
 const DEFAULT_SETTINGS: UserSettings = {
@@ -49,7 +50,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   mykasihLastTopupMonth: ''
 };
 
-const CARD_COLOR_CYCLE: readonly CardColor[] = ['gold', 'obsidian', 'blue', 'teal', 'indigo', 'crimson', 'slate', 'amber'];
+const CARD_COLOR_CYCLE: readonly CardColor[] = CARD_COLOR_KEYS;
 
 export interface DebitCardMonthStats {
   balance: number;

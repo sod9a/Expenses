@@ -14,27 +14,106 @@ export const BUDGET_CATEGORIES = [
   'Entertainment', 'Health', 'Clothing', 'Other'
 ] as const;
 
-export const WALLET_CARD_COLORS: readonly { key: CardColor; label: string; gradient: string }[] = [
-  { key: 'gold', label: 'Obsidian Gold', gradient: 'radial-gradient(circle at 88% 88%, #6e4b08 0%, #16181d 68%)' },
-  { key: 'obsidian', label: 'Matte Black', gradient: 'linear-gradient(135deg,#1e2430,#11141b)' },
-  { key: 'blue', label: 'Royal Blue', gradient: 'linear-gradient(135deg,#273d86,#1d3270)' },
-  { key: 'teal', label: 'Emerald Teal', gradient: 'linear-gradient(135deg,#0e6359,#0a4c44)' },
-  { key: 'indigo', label: 'Deep Indigo', gradient: 'linear-gradient(135deg,#3730a3,#312e81)' },
-  { key: 'crimson', label: 'Burgundy', gradient: 'linear-gradient(135deg,#9f1239,#881337)' },
-  { key: 'slate', label: 'Charcoal Slate', gradient: 'linear-gradient(135deg,#334155,#1e293b)' },
-  { key: 'amber', label: 'Warm Bronze', gradient: 'linear-gradient(135deg,#7c3f06,#5c2d04)' }
+export interface WalletCardThemeMeta {
+  key: CardColor;
+  label: string;
+  gradient: string;
+  swatch: string;
+  lightInk?: boolean;
+}
+
+export const WALLET_CARD_COLORS: readonly WalletCardThemeMeta[] = [
+  {
+    key: 'gold',
+    label: 'Black & Yellow',
+    gradient: 'radial-gradient(circle at 95% 92%, #facc15 0%, #ca8a04 16%, #78350f 38%, #111318 72%)',
+    swatch: 'linear-gradient(135deg, #111318 0%, #1f1a12 42%, #ca8a04 74%, #facc15 100%)'
+  },
+  {
+    key: 'rosepearl',
+    label: 'Pink & White',
+    gradient: 'radial-gradient(circle at 92% 16%, #f472b6 0%, transparent 46%), linear-gradient(135deg, #ffffff 0%, #ffe4e6 42%, #f9a8d4 78%, #f472b6 100%)',
+    swatch: 'linear-gradient(135deg, #ffffff 0%, #ffe4e6 40%, #f9a8d4 72%, #ec4899 100%)',
+    lightInk: true
+  },
+  {
+    key: 'silverred',
+    label: 'Silver & Red',
+    gradient: 'radial-gradient(circle at 95% 90%, #ef4444 0%, #fb7185 22%, transparent 54%), linear-gradient(135deg, #f8fafc 0%, #cbd5e1 46%, #fecdd3 80%, #fda4af 100%)',
+    swatch: 'linear-gradient(135deg, #f8fafc 0%, #cbd5e1 42%, #fb7185 74%, #dc2626 100%)',
+    lightInk: true
+  },
+  {
+    key: 'obsidian',
+    label: 'Black & Silver',
+    gradient: 'radial-gradient(circle at 94% 18%, #64748b 0%, #334155 26%, transparent 58%), linear-gradient(135deg, #090b10 0%, #181f2c 56%, #334155 100%)',
+    swatch: 'linear-gradient(135deg, #090b10 0%, #1e293b 46%, #64748b 80%, #cbd5e1 100%)'
+  },
+  {
+    key: 'crimson',
+    label: 'Black & Crimson',
+    gradient: 'radial-gradient(circle at 95% 90%, #f43f5e 0%, #be123c 20%, transparent 55%), linear-gradient(135deg, #14070c 0%, #4c0519 52%, #881337 100%)',
+    swatch: 'linear-gradient(135deg, #14070c 0%, #4c0519 42%, #be123c 76%, #fb7185 100%)'
+  },
+  {
+    key: 'blue',
+    label: 'Navy & Cyan',
+    gradient: 'radial-gradient(circle at 95% 90%, #38bdf8 0%, #0284c7 20%, transparent 56%), linear-gradient(135deg, #0c152c 0%, #1e3a8a 54%, #075985 100%)',
+    swatch: 'linear-gradient(135deg, #0c152c 0%, #1d4ed8 46%, #0284c7 76%, #38bdf8 100%)'
+  },
+  {
+    key: 'teal',
+    label: 'Emerald & Gold',
+    gradient: 'radial-gradient(circle at 95% 92%, #eab308 0%, #a16207 18%, transparent 52%), linear-gradient(135deg, #042f2e 0%, #115e59 56%, #422006 100%)',
+    swatch: 'linear-gradient(135deg, #042f2e 0%, #0f766e 46%, #ca8a04 78%, #facc15 100%)'
+  },
+  {
+    key: 'indigo',
+    label: 'Indigo & Pink',
+    gradient: 'radial-gradient(circle at 95% 90%, #f472b6 0%, #db2777 18%, transparent 54%), linear-gradient(135deg, #1e1b4b 0%, #3730a3 52%, #831843 100%)',
+    swatch: 'linear-gradient(135deg, #1e1b4b 0%, #4338ca 45%, #db2777 78%, #f472b6 100%)'
+  },
+  {
+    key: 'sunset',
+    label: 'Violet & Orange',
+    gradient: 'radial-gradient(circle at 95% 92%, #fb923c 0%, #ea580c 18%, transparent 54%), linear-gradient(135deg, #2e1065 0%, #6b21a8 52%, #7c2d12 100%)',
+    swatch: 'linear-gradient(135deg, #2e1065 0%, #7e22ce 45%, #ea580c 78%, #fb923c 100%)'
+  },
+  {
+    key: 'cyber',
+    label: 'Black & Mint',
+    gradient: 'radial-gradient(circle at 94% 90%, #2dd4bf 0%, #0d9488 20%, transparent 55%), linear-gradient(135deg, #090d16 0%, #111827 54%, #115e59 100%)',
+    swatch: 'linear-gradient(135deg, #090d16 0%, #111827 44%, #0d9488 76%, #2dd4bf 100%)'
+  },
+  {
+    key: 'slate',
+    label: 'Slate & Sky',
+    gradient: 'radial-gradient(circle at 94% 18%, #7dd3fc 0%, #0284c7 22%, transparent 55%), linear-gradient(135deg, #0f172a 0%, #334155 56%, #0c4a6e 100%)',
+    swatch: 'linear-gradient(135deg, #0f172a 0%, #334155 46%, #0284c7 78%, #7dd3fc 100%)'
+  },
+  {
+    key: 'amber',
+    label: 'Mocha & Gold',
+    gradient: 'radial-gradient(circle at 95% 90%, #fbbf24 0%, #b45309 20%, transparent 54%), linear-gradient(135deg, #160e08 0%, #451a03 54%, #78350f 100%)',
+    swatch: 'linear-gradient(135deg, #160e08 0%, #5c2d04 46%, #d97706 78%, #fbbf24 100%)'
+  }
 ];
+
+export const CARD_COLOR_KEYS: readonly CardColor[] = WALLET_CARD_COLORS.map((c) => c.key);
 
 export function inferBankCardColor(name: string, kind: 'debit' | 'credit'): CardColor | null {
   const n = name.trim().toLowerCase();
   if (!n) return null;
   if (n.includes('maybank') || n.includes('mae')) return 'gold';
-  if (n.includes('cimb') || n.includes('bank islam') && n.includes('red') || n.includes('hsbc') || n.includes('public bank') || n.includes('pbe')) return 'crimson';
+  if (n.includes('hsbc') || n.includes('airasia')) return 'silverred';
+  if (n.includes('cimb') || n.includes('public bank') || n.includes('pbe') || n.includes('boost')) return 'crimson';
   if (n.includes('rhb') || n.includes('touch') || n.includes('tng') || n.includes('hlb') || n.includes('hong leong') || n.includes('allianz')) return 'blue';
-  if (n.includes('islam') || n.includes('bsn') || n.includes('agro') || n.includes('tabung haji') || n.includes('wise')) return 'teal';
-  if (n.includes('gx') || n.includes('gxbank') || n.includes('boost') || n.includes('ryt')) return 'indigo';
-  if (n.includes('amBank'.toLowerCase()) || n.includes('muamalat')) return 'amber';
-  return kind === 'debit' ? 'obsidian' : 'blue';
+  if (n.includes('islam') || n.includes('bsn') || n.includes('agro') || n.includes('tabung haji')) return 'teal';
+  if (n.includes('wise')) return 'cyber';
+  if (n.includes('gx') || n.includes('gxbank') || n.includes('ryt')) return 'indigo';
+  if (n.includes('shopee') || n.includes('spay')) return 'sunset';
+  if (n.includes('ambank') || n.includes('muamalat')) return 'amber';
+  return kind === 'debit' ? 'gold' : 'blue';
 }
 
 export const SAVINGS_COLORS: readonly { key: SavingsColor; label: string; color: string; bg: string }[] = [

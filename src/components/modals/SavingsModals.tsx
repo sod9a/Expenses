@@ -103,8 +103,8 @@ export function SavingsGoalModal({ open, editingGoal, onClose }: SavingsGoalModa
               <button
                 key={k}
                 type="button"
-                className={`tx-cat-tile${icon === k ? ' active' : ''}`}
-                style={{ minHeight: 38, minWidth: 38, padding: '0.35rem' }}
+                aria-label={`Icon ${k}`}
+                className={`icon-pick-tile${icon === k ? ' active' : ''}`}
                 onClick={() => {
                   haptic();
                   setIcon(k);
