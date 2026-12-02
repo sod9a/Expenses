@@ -2329,82 +2329,253 @@ input[type="month"]::-webkit-date-and-time-value { text-align: left; min-height:
 .type-btn.income.active { border-color: var(--income); color: var(--income); background: var(--accent-green-bg); }
 .type-btn.expense.active { border-color: var(--expense); color: var(--expense); background: rgba(220, 38, 38, 0.12); }
 
-/* ─── CATEGORY ICON TILE GRID (ADD/EDIT TRANSACTION MODAL) ─────────────────── */
-.tx-cat-grid {
+/* --- CATEGORY TRIGGER & POPUP PICKER (ADD/EDIT TRANSACTION MODAL) --------- */
+.tx-cat-select-btn {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.55rem 0.9rem 0.55rem 0.7rem;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.34rem;
-}
-.tx-cat-tile {
-  display: inline-flex;
-  flex-direction: row;
   align-items: center;
-  justify-content: center;
-  gap: 0.32rem;
-  min-height: 32px;
-  padding: 0.24rem 0.52rem 0.24rem 0.32rem;
-  border-radius: 9px;
-  border: 1.5px solid var(--border-subtle);
+  gap: 0.7rem;
   background: var(--bg-elevated);
-  color: var(--ink-secondary);
+  border: 1.5px solid var(--border-med);
+  border-radius: var(--r-md);
+  color: var(--ink-primary);
   font-family: 'DM Sans', sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
   cursor: pointer;
-  transition: border-color var(--t) var(--ease), background var(--t) var(--ease), color var(--t) var(--ease), transform 0.12s var(--ease);
+  transition: border-color var(--t) var(--ease), background var(--t) var(--ease), box-shadow var(--t) var(--ease), transform 0.12s var(--ease);
   -webkit-tap-highlight-color: transparent;
 }
-.tx-cat-tile:hover {
-  border-color: var(--border-med);
+.tx-cat-select-btn:hover {
+  border-color: var(--primary-ink);
+}
+.tx-cat-select-btn:active {
+  transform: scale(0.99);
+}
+.tx-cat-select-btn.open {
+  border-color: var(--primary-ink);
+  background: var(--bg-card-solid);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.2);
+}
+.tx-cat-select-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--cat-bg, rgba(100, 116, 139, 0.16));
+  color: var(--cat-color, var(--ink-secondary));
+  flex-shrink: 0;
+}
+.tx-cat-select-badge svg {
+  width: 17px;
+  height: 17px;
+}
+.tx-cat-select-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--ink-primary);
 }
-.tx-cat-tile:active {
-  transform: scale(0.96);
+.tx-cat-select-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-secondary);
+  flex-shrink: 0;
+  transition: transform var(--t) var(--ease), color var(--t) var(--ease);
 }
-.tx-cat-tile-icon {
-  width: 20px;
-  height: 20px;
-  border-radius: 6px;
+.tx-cat-select-btn.open .tx-cat-select-chevron {
+  transform: rotate(180deg);
+  color: var(--primary-ink);
+}
+
+.cat-popup-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 650;
+  background: rgba(2, 6, 23, 0.72);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--cat-bg, rgba(100, 116, 139, 0.14));
+  padding: max(1rem, var(--safe-top)) 1rem max(1rem, env(safe-area-inset-bottom, 0px));
+  animation: catPopupFadeIn 0.16s var(--ease) both;
+}
+@keyframes catPopupFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.cat-popup-card {
+  width: 100%;
+  max-width: 380px;
+  max-height: min(74dvh, 520px);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-card-solid);
+  border: 1px solid var(--border-med);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-deep);
+  overflow: hidden;
+  animation: catPopupScaleIn 0.2s var(--ease) both;
+}
+@keyframes catPopupScaleIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.cat-popup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1rem 0.8rem 1.15rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.cat-popup-header h3 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.2;
+}
+.cat-popup-subtitle {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  margin-top: 0.15rem;
+}
+.cat-popup-close {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--ink-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background var(--t) var(--ease), color var(--t) var(--ease), border-color var(--t) var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.cat-popup-close:hover {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+.cat-popup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.75rem 0.9rem 0.95rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.cat-popup-item {
+  width: 100%;
+  min-height: 50px;
+  padding: 0.55rem 0.85rem 0.55rem 0.65rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: var(--r-md);
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--ink-primary);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.94rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--t) var(--ease), background var(--t) var(--ease), transform 0.12s var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.cat-popup-item:hover {
+  border-color: var(--border-med);
+}
+.cat-popup-item:active {
+  transform: scale(0.985);
+}
+.cat-popup-item-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--cat-bg, rgba(100, 116, 139, 0.16));
   color: var(--cat-color, var(--ink-secondary));
   flex-shrink: 0;
-  transition: transform var(--t) var(--ease), background var(--t) var(--ease), color var(--t) var(--ease);
 }
-.tx-cat-tile-icon svg {
-  width: 13px;
-  height: 13px;
+.cat-popup-item-icon svg {
+  width: 18px;
+  height: 18px;
 }
-.tx-cat-tile-label {
-  font-size: 0.72rem;
-  font-weight: 600;
-  line-height: 1.1;
+.cat-popup-item-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.tx-cat-tile.active {
-  border-color: var(--cat-color, var(--primary-ink));
-  background: var(--cat-bg, rgba(15, 118, 110, 0.14));
-  color: var(--ink-primary);
-  box-shadow: inset 0 0 0 1px var(--cat-color, var(--primary-ink));
+.cat-popup-item-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary-ink);
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity var(--t) var(--ease), transform var(--t) var(--ease);
+  flex-shrink: 0;
 }
-.tx-cat-tile.active .tx-cat-tile-icon {
-  background: var(--bg-card-solid);
-  color: var(--cat-color, var(--primary-ink));
-  transform: scale(1.04);
-}
-.tx-cat-tile.active .tx-cat-tile-label {
+.cat-popup-item.active {
+  border-color: var(--primary-ink);
+  background: rgba(15, 118, 110, 0.18);
   font-weight: 700;
+  box-shadow: inset 0 0 0 1px var(--primary-ink);
 }
-:root.light-theme .tx-cat-tile {
+.cat-popup-item.active .cat-popup-item-icon {
+  background: var(--bg-card-solid);
+}
+.cat-popup-item.active .cat-popup-item-check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+:root.light-theme .tx-cat-select-btn:hover,
+:root.light-theme .tx-cat-select-btn.open {
+  border-color: var(--primary);
+}
+:root.light-theme .tx-cat-select-btn.open .tx-cat-select-chevron {
+  color: var(--primary);
+}
+:root.light-theme .cat-popup-overlay {
+  background: rgba(15, 23, 42, 0.48);
+}
+:root.light-theme .cat-popup-item {
   background: var(--bg-card2);
   border-color: var(--border-subtle);
 }
-:root.light-theme .tx-cat-tile.active {
-  background: var(--bg-surface);
-  box-shadow: inset 0 0 0 1px var(--cat-color, var(--primary)), var(--shadow-card);
+:root.light-theme .cat-popup-item.active {
+  border-color: var(--primary);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  box-shadow: inset 0 0 0 1px var(--primary);
 }
-:root.light-theme .tx-cat-tile.active .tx-cat-tile-icon {
-  background: var(--cat-bg, rgba(15, 118, 110, 0.12));
+:root.light-theme .cat-popup-item.active .cat-popup-item-icon {
+  background: var(--bg-surface);
+}
+:root.light-theme .cat-popup-item.active .cat-popup-item-check {
+  color: var(--primary);
 }
 
 /* ─── PAYMENT METHOD 3-BUTTON TOGGLE ──────────────────────────────────────── */
@@ -4072,7 +4243,15 @@ input[type="month"]::-webkit-date-and-time-value { text-align: left; min-height:
   .hc-card.hc-active,
   .hc-card.hc-peek-1,
   .hc-card.hc-peek-2,
-  .hc-dot-pill {
+  .hc-dot-pill,
+  .tx-cat-select-btn,
+  .tx-cat-select-chevron,
+  .cat-popup-item,
+  .cat-popup-item-check {
     transition: none;
+  }
+  .cat-popup-overlay,
+  .cat-popup-card {
+    animation: none;
   }
 }

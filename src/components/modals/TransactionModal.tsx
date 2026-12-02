@@ -40,11 +40,19 @@ export function TransactionModal({
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [catPickerOpen, setCatPickerOpen] = useState(false);
   const wasOpenRef = useRef(false);
+  const catTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const catOptionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const catPopupCardRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (!open) {
+      setCatPickerOpen(false);
+    }
     if (open && !wasOpenRef.current) {
       setError('');
+      setCatPickerOpen(false);
       const activeIsCredit = Boolean(activeHomeCardId && creditCards.some((c) => c.id === activeHomeCardId));
       const activeIsDebit = Boolean(activeHomeCardId && debitCards.some((d) => d.id === activeHomeCardId));
 
@@ -106,10 +114,65 @@ export function TransactionModal({
 
   const baseCategories = TX_CATEGORIES_BY_TYPE[txType];
   const categories = baseCategories.includes(category) ? [...baseCategories] : [...baseCategories, category];
+  const selectedCategoryMeta = getCategoryMeta(category, txType);
+
+  const closeCatPicker = (restoreFocus = true) => {
+    setCatPickerOpen(false);
+    if (restoreFocus) {
+      requestAnimationFrame(() => {
+        catTriggerRef.current?.focus();
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (!open || !catPickerOpen) return;
+
+    const activeIdx = Math.max(0, categories.indexOf(category));
+    const raf = requestAnimationFrame(() => {
+      const target = catOptionRefs.current[activeIdx];
+      target?.scrollIntoView({ block: 'nearest' });
+      target?.focus();
+    });
+
+    const onKeyDownCapture = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        closeCatPicker(true);
+        return;
+      }
+      if (e.key === 'Tab' && catPopupCardRef.current) {
+        const focusable = Array.from(
+          catPopupCardRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        if (e.shiftKey && active === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && active === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDownCapture, true);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('keydown', onKeyDownCapture, true);
+    };
+  }, [open, catPickerOpen, categories, category]);
 
   const handleSwitchType = (next: TxType) => {
     haptic();
     setTxType(next);
+    setCatPickerOpen(false);
     if (!TX_CATEGORIES_BY_TYPE[next].includes(category)) {
       setCategory('General');
     }
@@ -156,93 +219,111 @@ export function TransactionModal({
     }
   };
 
-  const handleCategoryKeyDown = (e: React.KeyboardEvent, idx: number) => {
+  const handleCategoryOptionKeyDown = (e: React.KeyboardEvent, idx: number) => {
     let next = -1;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % categories.length;
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx - 1 + categories.length) % categories.length;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = (idx + 1) % categories.length;
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') next = (idx - 1 + categories.length) % categories.length;
     else if (e.key === 'Home') next = 0;
     else if (e.key === 'End') next = categories.length - 1;
     else return;
     e.preventDefault();
-    setCategory(categories[next]);
+    const target = catOptionRefs.current[next];
+    target?.scrollIntoView({ block: 'nearest' });
+    target?.focus();
   };
 
   return (
-    <ModalSheet open={open} title={editingTx ? 'Edit Transaction' : 'Add Transaction'} onClose={onClose}>
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-        <div className="type-toggle">
-          <button
-            type="button"
-            className={`type-btn income${txType === 'income' ? ' active' : ''}`}
-            onClick={() => handleSwitchType('income')}
-          >
-            Income
-          </button>
-          <button
-            type="button"
-            className={`type-btn expense${txType === 'expense' ? ' active' : ''}`}
-            onClick={() => handleSwitchType('expense')}
-          >
-            Expense
-          </button>
-        </div>
+    <>
+      <ModalSheet open={open} title={editingTx ? 'Edit Transaction' : 'Add Transaction'} onClose={onClose}>
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          <div className="type-toggle">
+            <button
+              type="button"
+              className={`type-btn income${txType === 'income' ? ' active' : ''}`}
+              onClick={() => handleSwitchType('income')}
+            >
+              Income
+            </button>
+            <button
+              type="button"
+              className={`type-btn expense${txType === 'expense' ? ' active' : ''}`}
+              onClick={() => handleSwitchType('expense')}
+            >
+              Expense
+            </button>
+          </div>
 
-        <div className="input-group" style={{ marginBottom: 0 }}>
-          <label htmlFor="tx-description">Description</label>
-          <input
-            type="text"
-            id="tx-description"
-            placeholder="e.g. Salary, Rent, Groceries..."
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-        </div>
-
-        <div className="input-group" style={{ marginBottom: 0 }}>
-          <label htmlFor="tx-amount">Amount</label>
-          <div className="amount-input-wrap">
-            <span className="currency-symbol">{settings.currency}</span>
+          <div className="input-group" style={{ marginBottom: 0 }}>
+            <label htmlFor="tx-description">Description</label>
             <input
               type="text"
-              id="tx-amount"
-              placeholder="0.00"
-              inputMode="decimal"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              id="tx-description"
+              placeholder="e.g. Salary, Rent, Groceries..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
             />
           </div>
-        </div>
 
-        <div className="input-group" style={{ marginBottom: 0 }}>
-          <label id="tx-category-label">Category</label>
-          <div className="tx-cat-grid" role="radiogroup" aria-labelledby="tx-category-label">
-            {categories.map((cat, idx) => {
-              const meta = getCategoryMeta(cat, txType);
-              const isActive = cat === category;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  role="radio"
-                  aria-checked={isActive}
-                  tabIndex={isActive ? 0 : -1}
-                  className={`tx-cat-tile${isActive ? ' active' : ''}`}
-                  style={{ '--cat-color': meta.color, '--cat-bg': meta.bg } as React.CSSProperties}
-                  onClick={() => {
-                    haptic();
-                    setCategory(cat);
-                  }}
-                  onKeyDown={(e) => handleCategoryKeyDown(e, idx)}
-                >
-                  <span className="tx-cat-tile-icon" aria-hidden="true">
-                    {meta.icon}
-                  </span>
-                  <span className="tx-cat-tile-label">{cat}</span>
-                </button>
-              );
-            })}
+          <div className="input-group" style={{ marginBottom: 0 }}>
+            <label htmlFor="tx-amount">Amount</label>
+            <div className="amount-input-wrap">
+              <span className="currency-symbol">{settings.currency}</span>
+              <input
+                type="text"
+                id="tx-amount"
+                placeholder="0.00"
+                inputMode="decimal"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
+            </div>
           </div>
-        </div>
+
+          <div className="input-group" style={{ marginBottom: 0 }}>
+            <label id="tx-category-label" htmlFor="tx-category-trigger">
+              Category
+            </label>
+            <button
+              id="tx-category-trigger"
+              ref={catTriggerRef}
+              type="button"
+              className={`tx-cat-select-btn${catPickerOpen ? ' open' : ''}`}
+              aria-haspopup="dialog"
+              aria-expanded={catPickerOpen}
+              aria-labelledby="tx-category-label tx-category-value"
+              style={
+                {
+                  '--cat-color': selectedCategoryMeta.color,
+                  '--cat-bg': selectedCategoryMeta.bg
+                } as React.CSSProperties
+              }
+              onClick={() => {
+                haptic();
+                setCatPickerOpen(true);
+              }}
+            >
+              <span className="tx-cat-select-badge" aria-hidden="true">
+                {selectedCategoryMeta.icon}
+              </span>
+              <span id="tx-category-value" className="tx-cat-select-name">
+                {category}
+              </span>
+              <span className="tx-cat-select-chevron" aria-hidden="true">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </span>
+            </button>
+          </div>
 
         <div className="input-group" style={{ marginBottom: 0 }}>
           <label htmlFor="tx-date">Date</label>
@@ -457,6 +538,106 @@ export function TransactionModal({
           {saving ? 'Saving…' : editingTx ? 'Update Transaction' : 'Save Transaction'}
         </button>
       </form>
-    </ModalSheet>
+      </ModalSheet>
+
+      {open && catPickerOpen && (
+        <div
+          className="cat-popup-overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              closeCatPicker(true);
+            }
+          }}
+        >
+          <div
+            ref={catPopupCardRef}
+            className="cat-popup-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cat-popup-title"
+          >
+            <div className="cat-popup-header">
+              <div>
+                <h3 id="cat-popup-title">Choose Category</h3>
+                <p className="cat-popup-subtitle">
+                  {txType === 'income' ? 'Income categories' : 'Expense categories'}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="cat-popup-close"
+                aria-label="Close category picker"
+                onClick={() => closeCatPicker(true)}
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="cat-popup-list" role="listbox" aria-labelledby="cat-popup-title">
+              {categories.map((cat, idx) => {
+                const meta = getCategoryMeta(cat, txType);
+                const isActive = cat === category;
+                return (
+                  <button
+                    key={cat}
+                    ref={(el) => {
+                      catOptionRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    role="option"
+                    aria-selected={isActive}
+                    className={`cat-popup-item${isActive ? ' active' : ''}`}
+                    style={
+                      {
+                        '--cat-color': meta.color,
+                        '--cat-bg': meta.bg
+                      } as React.CSSProperties
+                    }
+                    onClick={() => {
+                      haptic();
+                      setCategory(cat);
+                      closeCatPicker(true);
+                    }}
+                    onKeyDown={(e) => handleCategoryOptionKeyDown(e, idx)}
+                  >
+                    <span className="cat-popup-item-icon" aria-hidden="true">
+                      {meta.icon}
+                    </span>
+                    <span className="cat-popup-item-name">{cat}</span>
+                    <span className="cat-popup-item-check" aria-hidden="true">
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
