@@ -109,7 +109,7 @@ export function CategoriesPage() {
               <div key={cat} className="cat-card">
                 <div className="cat-header">
                   <span className="cat-name" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-                    <span className="sw-tx-icon" style={{ width: 28, height: 28, background: meta.bg, color: meta.color }}>
+                    <span className="sw-tx-icon" style={{ width: 28, height: 28 }}>
                       {meta.icon}
                     </span>
                     {cat}

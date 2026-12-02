@@ -131,7 +131,7 @@ export function BudgetsPage({ onOpenBudgetModal, onOpenBudgetChart }: BudgetsPag
                 }}
               >
                 <div className="sw-budget-top">
-                  <div className="sw-budget-icon" style={{ background: meta.bg, color: meta.color }}>
+                  <div className="sw-budget-icon">
                     {meta.icon}
                   </div>
                   <div className="sw-budget-info">

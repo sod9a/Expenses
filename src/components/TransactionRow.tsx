@@ -35,7 +35,7 @@ export function TransactionRow({ tx, currency, cardName, onInspect, onDelete }: 
         }
       }}
     >
-      <div className="sw-tx-icon" style={{ background: meta.bg, color: meta.color }}>
+      <div className="sw-tx-icon">
         {meta.icon}
       </div>
       <div className="sw-tx-body">

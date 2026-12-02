@@ -1,19 +1,19 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Outfit:wght@500;600;700;800&display=swap');
 
-/* ─── SPENDWISE DESIGN TOKENS (DARK MODE DEFAULT) ─────────────────────────── */
+/* --- SPENDWISE DESIGN TOKENS (DARK BLACK DEFAULT) ------------------------- */
 :root {
-  --bg-base:             #0b1120;
-  --bg-surface:          #111827;
-  --bg-card:             #111827;
-  --bg-card2:            #1a2436;
-  --bg-card-solid:       #111827;
-  --bg-elevated:         #1e293b;
-  --bg-glass:            rgba(17, 24, 39, 0.94);
+  --bg-base:             #09090b;
+  --bg-surface:          #121214;
+  --bg-card:             #121214;
+  --bg-card2:            #18181b;
+  --bg-card-solid:       #121214;
+  --bg-elevated:         #202024;
+  --bg-glass:            rgba(18, 18, 20, 0.94);
   --bg-glass-light:      rgba(255, 255, 255, 0.05);
 
-  --ink-primary:         #f1f5f9;
-  --ink-secondary:       #94a3b8;
-  --ink-muted:           #8fa3b8;
+  --ink-primary:         #f4f4f5;
+  --ink-secondary:       #a1a1aa;
+  --ink-muted:           #8e8e98;
 
   /* SpendWise Emerald & Semantic Accents */
   --primary:             #0f766e;
@@ -42,11 +42,11 @@
   --accent-green-bg:     rgba(74, 222, 128, 0.14);
   --accent-gold:         #fbbf24;
   --accent-red:          #f87171;
-  --text-primary:        #f1f5f9;
-  --text-secondary:      #94a3b8;
+  --text-primary:        #f4f4f5;
+  --text-secondary:      #a1a1aa;
 
-  --border-subtle:       #1f2937;
-  --border-med:          #334155;
+  --border-subtle:       #242428;
+  --border-med:          #323238;
 
   /* Selective elevation markers only */
   --shadow-deep:         0 20px 50px rgba(0, 0, 0, 0.6);
@@ -820,6 +820,14 @@ input[type="month"]::-webkit-date-and-time-value { text-align: left; min-height:
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  background: #1c1c20;
+  color: #f4f4f5;
+  border: 1px solid #2e2e34;
+}
+:root.light-theme .sw-budget-icon {
+  background: #f4f4f5;
+  color: #09090b;
+  border-color: #e4e4e7;
 }
 .sw-budget-icon svg { width: 20px; height: 20px; }
 .sw-budget-info { flex: 1; min-width: 0; }
@@ -1168,6 +1176,14 @@ input[type="month"]::-webkit-date-and-time-value { text-align: left; min-height:
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  background: #1c1c20;
+  color: #f4f4f5;
+  border: 1px solid #2e2e34;
+}
+:root.light-theme .sw-tx-icon {
+  background: #f4f4f5;
+  color: #09090b;
+  border-color: #e4e4e7;
 }
 .sw-tx-icon svg { width: 22px; height: 22px; }
 .sw-tx-body { flex: 1; min-width: 0; }
@@ -2367,9 +2383,15 @@ input[type="month"]::-webkit-date-and-time-value { text-align: left; min-height:
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--cat-bg, rgba(100, 116, 139, 0.16));
-  color: var(--cat-color, var(--ink-secondary));
+  background: #141417;
+  color: #f4f4f5;
+  border: 1px solid #2e2e34;
   flex-shrink: 0;
+}
+:root.light-theme .tx-cat-select-badge {
+  background: #ffffff;
+  color: #09090b;
+  border-color: #e4e4e7;
 }
 .tx-cat-select-badge svg {
   width: 17px;
@@ -2400,7 +2422,7 @@ input[type="month"]::-webkit-date-and-time-value { text-align: left; min-height:
   position: fixed;
   inset: 0;
   z-index: 650;
-  background: rgba(2, 6, 23, 0.72);
+  background: rgba(0, 0, 0, 0.78);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2509,9 +2531,15 @@ input[type="month"]::-webkit-date-and-time-value { text-align: left; min-height:
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--cat-bg, rgba(100, 116, 139, 0.16));
-  color: var(--cat-color, var(--ink-secondary));
+  background: #141417;
+  color: #f4f4f5;
+  border: 1px solid #2e2e34;
   flex-shrink: 0;
+}
+:root.light-theme .cat-popup-item-icon {
+  background: #ffffff;
+  color: #09090b;
+  border-color: #e4e4e7;
 }
 .cat-popup-item-icon svg {
   width: 18px;
@@ -3183,7 +3211,7 @@ input[type="month"]::-webkit-date-and-time-value { text-align: left; min-height:
   align-items: center;
   justify-content: space-between;
   padding: 0.78rem 1.05rem;
-  background: #272d38;
+  background: #18181b;
 }
 :root.light-theme .wallet-cc-footer {
   background: #f8fafc;
@@ -4571,7 +4599,7 @@ input[type="month"]::-webkit-date-and-time-value { text-align: left; min-height:
   box-shadow: inset 0 0 0 1px var(--primary);
 }
 .hc-sheet-item .hc-badge {
-  background: #1e293b;
+  background: #202024;
   color: #ffffff;
   border-color: rgba(255, 255, 255, 0.14);
 }
