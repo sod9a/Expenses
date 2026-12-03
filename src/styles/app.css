@@ -119,7 +119,7 @@
 
 /* ─── BASE RESET & ACCESSIBILITY ──────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; overflow-x: hidden; touch-action: manipulation; }
 body {
   font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   background: var(--bg-base);
@@ -1643,7 +1643,7 @@ input[type="month"]::-webkit-date-and-time-value { text-align: left; min-height:
   background: var(--bg-elevated);
   color: var(--ink-primary);
   font-family: 'DM Sans', sans-serif;
-  font-size: 15px;
+  font-size: 16px;
 }
 .checklist-input:focus { border-color: var(--primary-ink); outline: none; }
 .checklist-amount-wrap { position: relative; display: flex; align-items: center; min-width: 108px; }
