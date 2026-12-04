@@ -3,10 +3,10 @@ import type { CardColor, LoanColor, SavingsColor, TxType } from '@/types/finance
 
 export const TX_CATEGORIES_BY_TYPE: Record<TxType, readonly string[]> = {
   expense: [
-    'Food', 'Groceries', 'Transport', 'Bills', 'Rent',
-    'Entertainment', 'Health', 'Clothing', 'Loan', 'General', 'Other'
+    'General', 'Food', 'Groceries', 'Transport', 'Bills', 'Rent',
+    'Entertainment', 'Health', 'Clothing', 'Loan', 'Other'
   ],
-  income: ['Salary', 'Freelance', 'Investment', 'Loan', 'General', 'Other']
+  income: ['General', 'Salary', 'Freelance', 'Investment', 'Loan', 'Other']
 };
 
 export const BUDGET_CATEGORIES = [
